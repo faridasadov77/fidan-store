@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FİDAN — avtomatik testlər (jsdom)
+ * FİDAN STORE — avtomatik testlər (jsdom)
  * İstifadə:  npm test
  *
  * Testlər real index.html + data/catalog.js + assets/js/app.js fayllarını
@@ -161,12 +161,13 @@ const emptyCatalog = { ...require(catalogPath), products: [] };
 /** Qiymət mətnindən görünməz boşluqları adi boşluğa çevirir */
 const norm = (s) => String(s).replace(/\u00A0/g, ' ').trim();
 
-console.log('\nFİDAN kataloq testləri\n');
+console.log('\nFİDAN STORE kataloq testləri\n');
 
 /* ─────────── 1. Real və boş kataloq ─────────── */
 await test('Real kataloq faylı düzgün yüklənir və strukturu gözləniləndir', () => {
   const cat = require(catalogPath);
   assert.ok(cat.store && typeof cat.store.name === 'string' && cat.store.name.length > 0);
+  assert.equal(cat.store.name, 'Fidan Store');
   assert.ok(Array.isArray(cat.categories) && cat.categories.length >= 4);
   assert.ok(Array.isArray(cat.products) && cat.products.length > 0, 'Kataloqda məhsul olmalıdır');
   const ids = cat.categories.map((c) => c.id);
@@ -657,6 +658,8 @@ await test('Tək-fayl index.html xarici fayllar olmadan tam render olunur', asyn
   // Inline JS ehtiyatları kataloqu və UI-ni tam qurmalıdır
   assert.ok(window.FIDAN_CATALOG && window.FIDAN_CATALOG.categories.length === 7);
   assert.ok(window.FidanApp);
+  assert.equal(document.querySelector('.brand-name').textContent.trim(), 'Fidan Store');
+  assert.equal(document.title, 'Fidan Store — Məhsul kataloqu');
   assert.equal(document.querySelector('#heroTitle').textContent.trim(), 'Müxtəlif məhsullar, bir ünvanda');
   assert.equal(document.querySelectorAll('#categoryGrid .category-card').length, 7);
   assert.equal(document.querySelectorAll('#filterChips .chip').length, 8);

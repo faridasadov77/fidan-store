@@ -2,7 +2,7 @@
   "name": "fidan-store",
   "version": "1.0.0",
   "private": true,
-  "description": "Fidan — müxtəlif məhsullar üçün kataloq saytı (statik, mobil uyğun)",
+  "description": "Fidan Store — müxtəlif məhsullar üçün kataloq saytı (statik, mobil uyğun)",
   "scripts": {
     "build": "node scripts/build.mjs",
     "check:build": "node scripts/build.mjs --check",

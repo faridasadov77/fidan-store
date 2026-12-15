@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FİDAN — sadə statik server (heç bir asılılıq tələb etmir)
+ * FİDAN STORE — sadə statik server (heç bir asılılıq tələb etmir)
  * İstifadə:  npm run dev   və ya   PORT=4000 node scripts/serve.mjs
  */
 import http from 'node:http';
@@ -104,7 +104,7 @@ function listen(port, triesLeft) {
     }
   });
   server.listen(port, HOST, () => {
-    console.log(`\n  Fidan kataloqu işləyir →  http://localhost:${port}\n  (Şəbəkə: http://${HOST}:${port})\n`);
+    console.log(`\n  Fidan Store kataloqu işləyir →  http://localhost:${port}\n  (Şəbəkə: http://${HOST}:${port})\n`);
   });
 }
 

@@ -1,5 +1,5 @@
 /**
- * FİDAN — kataloq məlumatları
+ * FİDAN STORE — kataloq məlumatları
  * ─────────────────────────────────────────────────────────────
  * Bütün məhsullar, kateqoriyalar, bannerlər və mağaza məlumatı
  * yalnız bu fayldan idarə olunur. Saytın qalan hissəsinə toxunmadan
@@ -42,10 +42,10 @@
   const catalog = {
     /** Mağaza məlumatı */
     store: {
-      name: 'Fidan',
+      name: 'Fidan Store',
       tagline: 'Müxtəlif məhsullar, bir ünvanda',
       description:
-        'Fidan — gündəlik həyatınıza dəyər qatan müxtəlif məhsullar toplusu. Kataloqda rahat gəzin, bəyəndiyinizi seçin.',
+        'Fidan Store — gündəlik həyatınıza dəyər qatan müxtəlif məhsullar toplusu. Kataloqda rahat gəzin, bəyəndiyinizi seçin.',
       currency: '₼',
       locale: 'az-AZ',
       phone: '',

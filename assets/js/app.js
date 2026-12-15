@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   FİDAN — Kataloq saytı: tətbiq məntiqi
+   FİDAN STORE — Kataloq saytı: tətbiq məntiqi
    Məlumat mənbəyi: data/catalog.js (window.FIDAN_CATALOG)
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -19,9 +19,9 @@
   const catalog = (typeof window !== 'undefined' && window.FIDAN_CATALOG) || {};
   const store = Object.assign(
     {
-      name: 'Fidan',
+      name: 'Fidan Store',
       tagline: 'Müxtəlif məhsullar, bir ünvanda',
-      description: 'Fidan — gündəlik həyatınıza dəyər qatan müxtəlif məhsullar toplusu.',
+      description: 'Fidan Store — gündəlik həyatınıza dəyər qatan müxtəlif məhsullar toplusu.',
       currency: '₼',
       locale: 'az-AZ',
       phone: '',
@@ -139,7 +139,7 @@
   function renderStoreInfo() {
     $$('[data-store-name]').forEach((el) => { el.textContent = store.name; });
     $$('[data-store-tagline]').forEach((el) => { el.textContent = store.tagline || store.name; });
-    document.title = (store.name || 'Fidan') + ' — Məhsul kataloqu';
+    document.title = (store.name || 'Fidan Store') + ' — Məhsul kataloqu';
     $$('[data-store-description]').forEach((el) => { el.textContent = store.description; });
     $$('[data-shipping-note]').forEach((el) => { el.textContent = store.shippingNote; });
 
