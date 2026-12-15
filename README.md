@@ -1,8 +1,8 @@
 # Fidan — Məhsul Kataloqu
 
 Müxtəlif məhsullar üçün çoxsəhifəsiz (tək səhifəli) kataloq saytı.
-Hazırda **məhsul adları, məlumatları və şəkilləri boşdur** — kataloq səliqəli
-boş vəziyyət göstərir və məlumatlar əlavə olunan kimi avtomatik dolur.
+Kataloq hazırda **Kodak Pixpro Fz55** məhsulunu ehtiva edir; yeni məlumatlar
+əlavə olunduqca avtomatik yenilənir, məhsul olmadıqda isə səliqəli boş vəziyyət göstərilir.
 Brauzer üçün nəzərdə tutulub, telefon, planşet və kompüterdə eyni rahatlıqla işləyir.
 
 ## Xüsusiyyətlər
@@ -107,7 +107,7 @@ index.html              Səhifə (semantik struktura, bütün bölmələr)
 assets/
   css/styles.css        Dizayn sistemi, komponentlər, responsiv qaydalar
   js/app.js             Tətbiq məntiqi (render, filtr, axtarış, pəncərə, mövzu)
-  images/products/      Məhsul şəkilləri (hələlik boş)
+  images/products/      Məhsul şəkilləri
   fonts/                Sora + Plus Jakarta Sans (OFL, lokal woff2)
   favicon.svg           Sayt ikonu
 data/catalog.js         BÜTÜN MƏLUMAT: mağaza, kateqoriyalar, məhsullar
@@ -123,8 +123,8 @@ npm install
 npm test
 ```
 
-Testlər boş kataloq və dolu nümunə kataloqla render, filtr, axtarış, sıralama,
-pəncərə, XSS təhlükəsizliyi, URL sinxronizasiyası və s.-ni yoxlayır.
+Testlər real kataloq, boş kataloq və dolu nümunə kataloqla render, filtr, axtarış,
+sıralama, pəncərə, XSS təhlükəsizliyi, URL sinxronizasiyası və s.-ni yoxlayır.
 
 ## Qeydlər
 

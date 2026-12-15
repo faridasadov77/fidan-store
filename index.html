@@ -2033,10 +2033,28 @@ if (!window.FIDAN_CATALOG) {
     ],
 
     /**
-     * MƏHSULLAR — hələlik boşdur.
-     * Yuxarıdakı nümunəyə əsasən doldurun.
+     * MƏHSULLAR — yeni məhsulları yuxarıdakı nümunəyə əsasən əlavə edin.
      */
-    products: [],
+    products: [
+      {
+        id: 'kodak-pixpro-fz55',
+        name: 'Kodak Pixpro Fz55',
+        category: 'elektronika',
+        price: 450,
+        oldPrice: null,
+        image: 'assets/images/products/kodak-pixpro-fz55.jpg',
+        short: 'Çəhrayı rəngdə Kodak Pixpro Fz55 rəqəmsal fotoaparat.',
+        description: 'Kodak Pixpro Fz55 rəqəmsal fotoaparat. Çəhrayı rəngdə.',
+        specs: [
+          { label: 'Brend', value: 'Kodak' },
+          { label: 'Model', value: 'Pixpro Fz55' },
+          { label: 'Rəng', value: 'Çəhrayı' },
+        ],
+        inStock: true,
+        featured: true,
+        createdAt: '2026-12-15',
+      },
+    ],
   };
 
   // Brauzer və Node (test/SSR) mühitləri üçün ixrac
