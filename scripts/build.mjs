@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FİDAN — index.html daxilinə tək-fayl (standalone) ehtiyat resurslarını yerləşdirir.
+ * FİDAN STORE — index.html daxilinə tək-fayl (standalone) ehtiyat resurslarını yerləşdirir.
  *
  * Nə edir:
  *   - assets/favicon.svg → data:image/svg+xml URI

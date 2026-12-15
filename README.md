@@ -1,4 +1,4 @@
-# Fidan — Məhsul Kataloqu
+# Fidan Store — Məhsul Kataloqu
 
 Müxtəlif məhsullar üçün çoxsəhifəsiz (tək səhifəli) kataloq saytı.
 Kataloq hazırda **Kodak Pixpro Fz55** məhsulunu ehtiva edir; yeni məlumatlar
@@ -129,6 +129,6 @@ sıralama, pəncərə, XSS təhlükəsizliyi, URL sinxronizasiyası və s.-ni yo
 
 ## Qeydlər
 
-- Saytın adı (**Fidan**) və şüarı `data/catalog.js` → `store` bölməsində dəyişdirilir.
+- Saytın adı (**Fidan Store**) və şüarı `data/catalog.js` → `store` bölməsində dəyişdirilir.
 - Brauzer dəstəyi: müasir Chrome, Safari, Firefox, Edge (və iOS/Android brauzerləri).
 - JavaScript söndürülübsə, kataloq yerinə xəbərdarlıq mesajı göstərilir.
