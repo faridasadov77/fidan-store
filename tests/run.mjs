@@ -41,8 +41,8 @@ const waitSearch = () => flush(220);
 
 /**
  * Yeni, təmiz səhifə qurur və init tamamlanmasını gözləyir.
- *  - mockCatalog verilməzsə → boş (real) kataloq
- *  - mockCatalog: mockCatalog → dolu test kataloqu
+ *  - mockCatalog verilməzsə → real kataloq
+ *  - mockCatalog verilsə → göstərilən test kataloqu (boş və ya dolu)
  */
 async function boot({ mockCatalog: mock = null, url = 'http://localhost/index.html' } = {}) {
   const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
@@ -156,26 +156,57 @@ const mockCatalog = {
   ],
 };
 
+const emptyCatalog = { ...require(catalogPath), products: [] };
+
 /** Qiymət mətnindən görünməz boşluqları adi boşluğa çevirir */
 const norm = (s) => String(s).replace(/\u00A0/g, ' ').trim();
 
 console.log('\nFİDAN kataloq testləri\n');
 
-/* ─────────── 1. Real kataloq (boş) ─────────── */
+/* ─────────── 1. Real və boş kataloq ─────────── */
 await test('Real kataloq faylı düzgün yüklənir və strukturu gözləniləndir', () => {
   const cat = require(catalogPath);
   assert.ok(cat.store && typeof cat.store.name === 'string' && cat.store.name.length > 0);
   assert.ok(Array.isArray(cat.categories) && cat.categories.length >= 4);
-  assert.ok(Array.isArray(cat.products) && cat.products.length === 0, 'Məhsullar hələlik boş olmalıdır');
+  assert.ok(Array.isArray(cat.products) && cat.products.length > 0, 'Kataloqda məhsul olmalıdır');
   const ids = cat.categories.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length, 'Kateqoriya ID-ləri unikal olmalıdır');
+  assert.equal(new Set(cat.products.map((p) => p.id)).size, cat.products.length, 'Məhsul ID-ləri unikal olmalıdır');
   cat.categories.forEach((c) => {
     assert.ok(c.name && c.name.trim().length > 0, 'Kateqoriyanın adı olmalıdır');
   });
+  const camera = cat.products.find((p) => p.id === 'kodak-pixpro-fz55');
+  assert.ok(camera, 'Kodak Pixpro Fz55 kataloqda olmalıdır');
+  assert.equal(camera.name, 'Kodak Pixpro Fz55');
+  assert.equal(camera.category, 'elektronika');
+  assert.ok(cat.categories.some((c) => c.id === camera.category));
+  assert.equal(camera.price, 450);
+  assert.equal(camera.oldPrice, null);
+  assert.equal(camera.image, 'assets/images/products/kodak-pixpro-fz55.jpg');
+  const photo = fs.readFileSync(path.join(ROOT, camera.image));
+  assert.equal(photo.subarray(0, 3).toString('hex'), 'ffd8ff', 'Məhsul şəkli JPEG olmalıdır');
+});
+
+await test('Real kataloqda Kodak kartı, qiyməti, şəkli və seçilmişlər görünür', async () => {
+  const { window, document } = await boot();
+  const card = document.querySelector('#productGrid [data-product-id="kodak-pixpro-fz55"]');
+  assert.ok(card);
+  assert.equal(card.querySelector('.card-title').textContent.trim(), 'Kodak Pixpro Fz55');
+  assert.equal(norm(card.querySelector('.card-price').textContent), '450 ₼');
+  assert.equal(card.querySelector('.card-cat').textContent.trim(), 'Elektronika');
+  assert.equal(card.querySelector('img').getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
+  assert.ok(document.querySelector('#featuredRow [data-product-id="kodak-pixpro-fz55"]'));
+  assert.equal(document.querySelector('#featured').hidden, false);
+  assert.equal(document.querySelector('#emptyState').hidden, true);
+  card.querySelector('[data-open-product]').click();
+  assert.equal(document.querySelector('#dialogBody .detail-title').textContent.trim(), 'Kodak Pixpro Fz55');
+  assert.equal(norm(document.querySelector('#dialogBody .detail-price').textContent), '450 ₼');
+  assert.equal(document.querySelector('#dialogBody [data-gallery-main]').getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
+  assert.match(window.location.search, /mehsul=kodak-pixpro-fz55/);
 });
 
 await test('Boş kataloqda: kart yoxdur, izahlı boş vəziyyət göstərilir', async () => {
-  const { window, document } = await boot();
+  const { window, document } = await boot({ mockCatalog: emptyCatalog });
   assert.equal(window.FIDAN_CATALOG.products.length, 0);
   assert.equal(document.querySelectorAll('#productGrid .product-card').length, 0);
   const empty = document.querySelector('#emptyState');
@@ -186,7 +217,7 @@ await test('Boş kataloqda: kart yoxdur, izahlı boş vəziyyət göstərilir', 
 });
 
 await test('Boş kataloqda kateqoriya kartları və çiplər 0 məhsulla göstərilir', async () => {
-  const { document } = await boot();
+  const { document } = await boot({ mockCatalog: emptyCatalog });
   const cards = document.querySelectorAll('#categoryGrid .category-card');
   assert.ok(cards.length >= 4, 'Kateqoriya kartları render olunmalıdır');
   cards.forEach((c) => {
@@ -630,8 +661,12 @@ await test('Tək-fayl index.html xarici fayllar olmadan tam render olunur', asyn
   assert.equal(document.querySelectorAll('#categoryGrid .category-card').length, 7);
   assert.equal(document.querySelectorAll('#filterChips .chip').length, 8);
   assert.equal(document.querySelectorAll('#footerCategories button').length, 7);
-  assert.equal(document.querySelector('#emptyState').hidden, false);
-  assert.match(document.querySelector('#resultCount').textContent, /Hələ məhsul əlavə olunmayıb/);
+  assert.equal(document.querySelector('#emptyState').hidden, true);
+  const camera = document.querySelector('#productGrid [data-product-id="kodak-pixpro-fz55"]');
+  assert.ok(camera, 'Tək-fayl kataloqu da Kodak məhsulunu göstərməlidir');
+  assert.equal(camera.querySelector('.card-title').textContent.trim(), 'Kodak Pixpro Fz55');
+  assert.equal(norm(camera.querySelector('.card-price').textContent), '450 ₼');
+  assert.equal(camera.querySelector('img').getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
 });
 
 await test('Xarici kataloq mövcud olduqda inline ehtiyat onu əvəz etmir', async () => {
