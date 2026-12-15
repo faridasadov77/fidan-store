@@ -4,6 +4,8 @@
   "private": true,
   "description": "Fidan — müxtəlif məhsullar üçün kataloq saytı (statik, mobil uyğun)",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:build": "node scripts/build.mjs --check",
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node tests/run.mjs"

@@ -32,8 +32,14 @@ Lokal baxmaq üçün:
 npm run dev        # http://localhost:8080
 ```
 
-və ya `index.html` faylını birbaşa brauzerdə açın (bütün funksiyalar işləyir).
+və ya `index.html` faylını birbaşa brauzerdə açın (`index.html` tək-fayl rejimində də tam işləyir: CSS, şriftlər, ikon və ehtiyat JS/kataloq daxilinə yerləşdirilib; HTTP/server mühitində isə xarici `assets/*` və `data/catalog.js` faylları üstünlük təşkil edir).
 Port dəyişmək üçün: `PORT=4000 npm run dev`.
+
+`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər və ya favicon dəyişəndə tək-fayl `index.html` ehtiyat bloklarını yeniləmək üçün:
+
+```bash
+npm run build
+```
 
 ## Məhsul əlavə etmək
 
@@ -105,6 +111,7 @@ assets/
   fonts/                Sora + Plus Jakarta Sans (OFL, lokal woff2)
   favicon.svg           Sayt ikonu
 data/catalog.js         BÜTÜN MƏLUMAT: mağaza, kateqoriyalar, məhsullar
+scripts/build.mjs      index.html daxilinə tək-fayl ehtiyat bloklarını yerləşdirir
 scripts/serve.mjs       Sadə statik server (asılılıq tələb etmir)
 tests/run.mjs           Avtomatik testlər (jsdom)
 ```
