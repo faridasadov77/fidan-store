@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11130f" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Fidan — müxtəlif məhsullar kataloqu. Geyim, aksesuar, ev, elektronika və daha çoxu bir ünvanda.">
+  <meta property="og:title" content="Fidan — Məhsul kataloqu">
+  <meta property="og:description" content="Müxtəlif məhsullar, bir ünvanda. Kataloqda gəzin və bəyəndiyinizi seçin.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="az_AZ">
+
+  <title>Fidan — Məhsul kataloqu</title>
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/styles.css">
+
+  <script src="data/catalog.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Əsas məzmuna keç</a>
+
+  <!-- ═══════════ HEADER ═══════════ -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Fidan — ana səhifə">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <path d="M16 3c5.2 4.6 8.5 8.6 8.5 13.4A8.5 8.5 0 0 1 16 25a8.5 8.5 0 0 1-8.5-8.6C7.5 11.6 10.8 7.6 16 3z" fill="currentColor"/>
+            <path d="M16 25v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 22.5c0-4.2 1.8-7.6 4.8-10.3" stroke="#f6f4ef" stroke-width="1.7" stroke-linecap="round" class="brand-vein"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" data-store-name>Fidan</span>
+          <span class="brand-sub">kataloq</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Əsas naviqasiya">
+        <a href="#categories">Kateqoriyalar</a>
+        <a href="#catalog">Kataloq</a>
+        <a href="#about">Haqqımızda</a>
+        <a href="#contact">Əlaqə</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" type="button" id="themeToggle" aria-label="Mövzunu dəyiş" title="Açıq / tünd mövzu">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z"/>
+          </svg>
+        </button>
+        <a class="btn btn-primary btn-sm header-cta" href="#catalog">Kataloq</a>
+      </div>
+    </div>
+
+    <!-- Mobil ekranlar üçün naviqasiya zolağı (960px-dən aşağıda görünür) -->
+    <nav class="mobile-nav" aria-label="Mobil naviqasiya">
+      <a href="#categories">Kateqoriyalar</a>
+      <a href="#catalog">Kataloq</a>
+      <a href="#about">Haqqımızda</a>
+      <a href="#contact">Əlaqə</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ═══════════ HERO ═══════════ -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Onlayn kataloq</p>
+          <h1 id="heroTitle" data-store-tagline>Kataloq</h1>
+          <p class="hero-lead" data-store-description>
+            Fidan — gündəlik həyatınıza dəyər qatan müxtəlif məhsullar toplusu.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#catalog">
+              Kataloqa bax
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#categories">Kateqoriyalar</a>
+          </div>
+          <dl class="hero-stats" aria-label="Kataloq statistikası">
+            <div><dt>Məhsul</dt><dd data-stat="products">0</dd></div>
+            <div><dt>Kateqoriya</dt><dd data-stat="categories">7</dd></div>
+            <div><dt>Stokda</dt><dd data-stat="inStock">0</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <!-- Səliqəli, məhsul şəkilləri əlavə olunana qədər dekorativ kompozisiya -->
+          <div class="hero-card hero-card-1"><span class="sk sk-img"></span><span class="sk sk-line w70"></span><span class="sk sk-line w45"></span></div>
+          <div class="hero-card hero-card-2"><span class="sk sk-img tall"></span><span class="sk sk-line w60"></span><span class="sk sk-line w35"></span></div>
+          <div class="hero-card hero-card-3"><span class="sk sk-img"></span><span class="sk sk-line w55"></span></div>
+          <span class="hero-blob hero-blob-1"></span>
+          <span class="hero-blob hero-blob-2"></span>
+          <span class="hero-leaf">
+            <svg viewBox="0 0 64 64" width="64" height="64" fill="none"><path d="M54 8C30 8 12 20 10 42c18-1 36-10 44-34z" fill="currentColor" opacity=".9"/><path d="M12 54c10-16 24-28 40-42" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ BANNER (data/catalog.js → store.banner) ═══════════ -->
+    <section class="container banner-wrap" aria-label="Elan">
+      <div class="banner" id="banner">
+        <div class="banner-text">
+          <p class="banner-kicker">Yenilik</p>
+          <h2 class="banner-title" data-banner-title>Yeni kolleksiya yoldadır</h2>
+          <p class="banner-desc" data-banner-text>Kataloq tədricən doldurulur.</p>
+        </div>
+        <a class="btn btn-light" href="#catalog">Kataloqa keç</a>
+        <span class="banner-deco" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- ═══════════ KATEQORİYALAR ═══════════ -->
+    <section class="section" id="categories" aria-labelledby="categoriesTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Nə axtarırsınız?</p>
+            <h2 id="categoriesTitle">Kateqoriyalar</h2>
+          </div>
+          <p class="section-note">Kateqoriyaya toxunun — kataloq həmin bölməyə süzüləcək.</p>
+        </div>
+        <ul class="category-grid" id="categoryGrid" role="list">
+          <!-- JS tərəfindən doldurulur -->
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════ SEÇİLMİŞLƏR ═══════════ -->
+    <section class="section section-tight" id="featured" aria-labelledby="featuredTitle" hidden>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Diqqət çəkənlər</p>
+            <h2 id="featuredTitle">Seçilmişlər</h2>
+          </div>
+          <a class="link-more" href="#catalog">Hamısına bax <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="product-row" id="featuredRow"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════ KATALOQ ═══════════ -->
+    <section class="section" id="catalog" aria-labelledby="catalogTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Bütün məhsullar</p>
+            <h2 id="catalogTitle">Kataloq</h2>
+          </div>
+          <p class="section-note" id="resultCount" aria-live="polite"></p>
+        </div>
+
+        <div class="catalog-toolbar" role="search">
+          <label class="search-field">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+            <span class="sr-only">Məhsul axtar</span>
+            <input type="search" id="searchInput" placeholder="Məhsul axtar…" autocomplete="off" enterkeyhint="search">
+            <button class="search-clear" type="button" id="searchClear" aria-label="Axtarışı təmizlə" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </label>
+          <label class="select-field">
+            <span class="sr-only">Sıralama</span>
+            <select id="sortSelect">
+              <option value="default">Sıralama: standart</option>
+              <option value="new">Ən yenilər</option>
+              <option value="price-asc">Qiymət: əvvəl ucuz</option>
+              <option value="price-desc">Qiymət: əvvəl baha</option>
+              <option value="name">Ad: əlifba sırası ilə</option>
+            </select>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+        </div>
+
+        <div class="chip-row" id="filterChips" role="group" aria-label="Kateqoriya üzrə süzgəc">
+          <!-- JS tərəfindən doldurulur -->
+        </div>
+
+        <div class="product-grid" id="productGrid" role="list">
+          <!-- JS tərəfindən doldurulur -->
+        </div>
+
+        <!-- Boş vəziyyət: kataloq hələ boş olduqda göstərilir -->
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-art" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="120" height="120" fill="none">
+              <rect x="18" y="34" width="84" height="64" rx="14" stroke="currentColor" stroke-width="3" stroke-dasharray="7 7"/>
+              <path d="M42 62c8-10 16-14 24-14s16 4 24 14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="48" cy="70" r="3.5" fill="currentColor"/>
+              <circle cx="72" cy="70" r="3.5" fill="currentColor"/>
+              <path d="M60 20c5 4 8 8 8 12.5A8 8 0 0 1 60 40a8 8 0 0 1-8-7.5C52 28 55 24 60 20z" fill="currentColor" opacity=".25"/>
+              <path d="M60 40v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 id="emptyTitle">Kataloq hələ boşdur</h3>
+          <p id="emptyText">Tezliklə yeni məhsullar əlavə olunacaq. İlk olaraq görmək üçün bir az sonra yenidən yoxlayın.</p>
+          <div class="empty-actions">
+            <button class="btn btn-ghost btn-sm" type="button" id="resetFiltersEmpty" hidden>Süzgəcləri sıfırla</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ HAQQIMIZDA / ÜSTÜNLÜKLƏR ═══════════ -->
+    <section class="section section-tight" id="about" aria-labelledby="aboutTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Niyə Fidan?</p>
+            <h2 id="aboutTitle">Sadə və rahat alış-veriş</h2>
+          </div>
+        </div>
+        <ul class="feature-grid" role="list">
+          <li class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+            </span>
+            <h3>Müxtəlif çeşid</h3>
+            <p>Geyimdən elektronikaya, ev əşyalarından aksesuarlara qədər — hamısı bir kataloqda.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg>
+            </span>
+            <h3>Aydın məlumat</h3>
+            <p>Hər məhsulun qiyməti, xüsusiyyətləri və şəkilləri bir səhifədə — qaranlıq məqam yoxdur.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="11" rx="2"/><path d="M16 9h3.2a1.8 1.8 0 0 1 1.5.8L22 12v5h-6"/><circle cx="7.5" cy="17.5" r="1.9"/><circle cx="17.5" cy="17.5" r="1.9"/></svg>
+            </span>
+            <h3>Çatdırılma</h3>
+            <p data-shipping-note>Çatdırılma şərtləri barədə əlaqə saxlayın.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.4-7"/><path d="M21 4v5h-5"/></svg>
+            </span>
+            <h3>Mobil üçün uyğun</h3>
+            <p>Telefonda, planşetdə və kompüterdə eyni rahatlıqla işləyir.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════ FOOTER / ƏLAQƏ ═══════════ -->
+  <footer class="site-footer" id="contact">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-light" href="#top" aria-label="Fidan — yuxarı qalx">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
+              <path d="M16 3c5.2 4.6 8.5 8.6 8.5 13.4A8.5 8.5 0 0 1 16 25a8.5 8.5 0 0 1-8.5-8.6C7.5 11.6 10.8 7.6 16 3z" fill="currentColor"/>
+              <path d="M16 25v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name" data-store-name>Fidan</span>
+            <span class="brand-sub">kataloq</span>
+          </span>
+        </a>
+        <p data-store-description>Müxtəlif məhsullar, bir ünvanda.</p>
+      </div>
+
+      <nav class="footer-col" aria-label="Kataloq bölmələri">
+        <h3>Bölmələr</h3>
+        <ul role="list">
+          <li><a href="#categories">Kateqoriyalar</a></li>
+          <li><a href="#catalog">Kataloq</a></li>
+          <li><a href="#about">Haqqımızda</a></li>
+        </ul>
+      </nav>
+
+      <div class="footer-col">
+        <h3>Kateqoriyalar</h3>
+        <ul role="list" id="footerCategories">
+          <!-- JS tərəfindən doldurulur -->
+        </ul>
+      </div>
+
+      <div class="footer-col" id="contactInfo">
+        <h3>Əlaqə</h3>
+        <ul role="list" class="contact-list">
+          <li data-contact="phone" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+            <a href="#" data-contact-link></a>
+          </li>
+          <li data-contact="email" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>
+            <a href="#" data-contact-link></a>
+          </li>
+          <li data-contact="address" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <span data-contact-value></span>
+          </li>
+          <li data-contact="workingHours" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <span data-contact-value></span>
+          </li>
+          <li data-contact="instagram" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg>
+            <a href="#" data-contact-link target="_blank" rel="noopener">Instagram</a>
+          </li>
+          <li class="contact-empty" data-contact-empty>
+            <span>Əlaqə məlumatları tezliklə əlavə olunacaq.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>© <span id="year">2026</span> <span data-store-name>Fidan</span>. Bütün hüquqlar qorunur.</p>
+      <a href="#top" class="to-top">Yuxarı qalx <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
+    </div>
+  </footer>
+
+  <!-- ═══════════ MƏHSUL PƏNCƏRƏSİ ═══════════ -->
+  <dialog class="product-dialog" id="productDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-panel">
+      <button class="dialog-close" type="button" id="dialogClose" aria-label="Bağla">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="dialog-body" id="dialogBody">
+        <!-- JS tərəfindən doldurulur -->
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Bildiriş -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript-note">
+      Kataloqu tam görmək üçün brauzerinizdə JavaScript aktiv olmalıdır.
+    </div>
+  </noscript>
+</body>
+</html>
