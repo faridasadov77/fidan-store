@@ -601,6 +601,79 @@ await test('Footer kateqoriya linkləri filtri tətbiq edir', async () => {
   assert.equal(document.querySelectorAll('#productGrid .product-card').length, 2);
 });
 
+/* ─────────── 6. Tək-fayl (standalone) rejim ─────────── */
+await test('Tək-fayl index.html xarici fayllar olmadan tam render olunur', async () => {
+  const dom = new JSDOM(html, {
+    url: 'http://offline.invalid/index.html',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  const { document } = window;
+  if (document.readyState !== 'complete') {
+    await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+  }
+  await flush();
+
+  // Favicon və inline CSS + şriftlər yerində olmalıdır
+  const favicon = document.querySelector('link[rel="icon"]');
+  assert.ok(favicon && favicon.getAttribute('href').startsWith('data:image/svg+xml,'));
+  const inlineStyles = document.getElementById('fidan-inline-styles');
+  assert.ok(inlineStyles, 'Inline stil bloku qalmalıdır');
+  assert.match(inlineStyles.textContent, /data:font\/woff2;base64,/);
+  assert.doesNotMatch(inlineStyles.textContent, /\.\.\/fonts\//);
+
+  // Inline JS ehtiyatları kataloqu və UI-ni tam qurmalıdır
+  assert.ok(window.FIDAN_CATALOG && window.FIDAN_CATALOG.categories.length === 7);
+  assert.ok(window.FidanApp);
+  assert.equal(document.querySelector('#heroTitle').textContent.trim(), 'Müxtəlif məhsullar, bir ünvanda');
+  assert.equal(document.querySelectorAll('#categoryGrid .category-card').length, 7);
+  assert.equal(document.querySelectorAll('#filterChips .chip').length, 8);
+  assert.equal(document.querySelectorAll('#footerCategories button').length, 7);
+  assert.equal(document.querySelector('#emptyState').hidden, false);
+  assert.match(document.querySelector('#resultCount').textContent, /Hələ məhsul əlavə olunmayıb/);
+});
+
+await test('Xarici kataloq mövcud olduqda inline ehtiyat onu əvəz etmir', async () => {
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/index.html',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  const { document } = window;
+  window.FIDAN_CATALOG = mockCatalog;
+  const inlineCatalog = document.getElementById('fidan-inline-catalog');
+  assert.ok(inlineCatalog);
+  window.eval(inlineCatalog.textContent);
+  assert.equal(window.FIDAN_CATALOG.store.name, 'Test Mağaza');
+  assert.equal(window.FIDAN_CATALOG.products.length, 4);
+
+  // Xarici CSS yüklənəndə inline stil silinir; boş stylesheet olduqda silinmir
+  const ext = document.getElementById('fidan-ext-styles');
+  assert.ok(ext);
+  const inlineStyles = document.getElementById('fidan-inline-styles');
+  assert.ok(inlineStyles);
+  const cssDropScript = ext.nextElementSibling;
+  assert.ok(cssDropScript && cssDropScript.tagName === 'SCRIPT');
+
+  // Boş sheet → inline stil qalmalıdır
+  Object.defineProperty(ext, 'sheet', { configurable: true, value: { cssRules: [] } });
+  window.eval(cssDropScript.textContent);
+  assert.ok(document.getElementById('fidan-inline-styles'), 'Boş sheet-də inline stil qalmalıdır');
+
+  // Dolu sheet → inline stil silinməlidir
+  Object.defineProperty(ext, 'sheet', { configurable: true, value: { cssRules: [{}] } });
+  window.eval(cssDropScript.textContent);
+  assert.equal(document.getElementById('fidan-inline-styles'), null, 'Xarici CSS yüklənəndə inline stil silinməlidir');
+});
+
+await test('index.html ehtiyat blokları mənbə faylları ilə sinxrondur', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/build.mjs'), '--check'], { encoding: 'utf8' });
+  assert.match(out, /sinxrondur/);
+});
+
 /* ─────────── Nəticə ─────────── */
 console.log('');
 const passed = results.length - failed;
