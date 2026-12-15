@@ -666,7 +666,25 @@ await test('Tək-fayl index.html xarici fayllar olmadan tam render olunur', asyn
   assert.ok(camera, 'Tək-fayl kataloqu da Kodak məhsulunu göstərməlidir');
   assert.equal(camera.querySelector('.card-title').textContent.trim(), 'Kodak Pixpro Fz55');
   assert.equal(norm(camera.querySelector('.card-price').textContent), '450 ₼');
-  assert.equal(camera.querySelector('img').getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
+  const cameraImage = camera.querySelector('img');
+  const cameraImagePath = 'assets/images/products/kodak-pixpro-fz55.jpg';
+  assert.equal(cameraImage.getAttribute('src'), cameraImagePath);
+
+  // Yalnız index.html yerləşdirilib, adi assets yolu 404 verirsə, embedded nüsxə işləməlidir.
+  const inlineImage = window.FIDAN_IMAGE_FALLBACKS[cameraImagePath];
+  assert.match(inlineImage, /^data:image\/jpeg;base64,/);
+  assert.deepEqual(
+    Buffer.from(inlineImage.slice(inlineImage.indexOf(',') + 1), 'base64'),
+    fs.readFileSync(path.join(ROOT, cameraImagePath)),
+    'Daxili ehtiyat istifadəçinin yüklədiyi kamera şəklinin eyni nüsxəsi olmalıdır'
+  );
+  cameraImage.dispatchEvent(new window.Event('error', { bubbles: false }));
+  assert.equal(cameraImage.getAttribute('src'), inlineImage, 'Xarab fayl yolu data URI ilə əvəzlənməlidir');
+  assert.equal(camera.querySelector('.ph'), null, 'Ehtiyat foto yüklənəndə placeholder göstərilməməlidir');
+
+  // Ehtiyat nüsxə də yüklənməsə, köhnə təhlükəsiz placeholder davranışı saxlanır.
+  cameraImage.dispatchEvent(new window.Event('error', { bubbles: false }));
+  assert.ok(camera.querySelector('.ph'));
 });
 
 await test('Xarici kataloq mövcud olduqda inline ehtiyat onu əvəz etmir', async () => {

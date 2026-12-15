@@ -32,10 +32,10 @@ Lokal baxmaq üçün:
 npm run dev        # http://localhost:8080
 ```
 
-və ya `index.html` faylını birbaşa brauzerdə açın (`index.html` tək-fayl rejimində də tam işləyir: CSS, şriftlər, ikon və ehtiyat JS/kataloq daxilinə yerləşdirilib; HTTP/server mühitində isə xarici `assets/*` və `data/catalog.js` faylları üstünlük təşkil edir).
+və ya `index.html` faylını birbaşa brauzerdə açın (`index.html` tək-fayl rejimində də tam işləyir: CSS, şriftlər, ikon, ehtiyat JS/kataloq və məhsul şəkillərinin data-URI nüsxələri daxilinə yerləşdirilib; HTTP/server mühitində əsasən xarici `assets/*` və `data/catalog.js` faylları istifadə olunur, şəkil yolu işləməsə daxili nüsxəyə keçilir).
 Port dəyişmək üçün: `PORT=4000 npm run dev`.
 
-`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər və ya favicon dəyişəndə tək-fayl `index.html` ehtiyat bloklarını yeniləmək üçün:
+`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər, favicon və ya məhsul şəkilləri dəyişəndə tək-fayl `index.html` ehtiyat bloklarını yeniləmək üçün:
 
 ```bash
 npm run build
@@ -76,8 +76,9 @@ Faylın yuxarı hissəsində hər sahə üçün izahlı nümunə var.
 - Şəkilləri `assets/images/products/` qovluğuna qoyun və `image` sahəsində yolunu göstərin.
 - Tövsiyə: kvadrat (1:1) şəkillər, ~800×800 piksel, `.jpg` / `.webp`.
 - Fayl adında yalnız latın hərfləri, rəqəm və `-` istifadə edin (məs. `qulaqliq-01.jpg`).
-- Şəkil əlavə olunmayıbsa və ya yüklənmirsə, sayt avtomatik səliqəli yer tutucu göstərir —
-  heç nə pozulmur.
+- Şəkil əlavə olunmayıbsa, sayt avtomatik səliqəli yer tutucu göstərir. `npm run build` ilə
+  yaradılan `index.html` yerli məhsul şəkillərinin data-URI ehtiyat nüsxəsini də daşıyır;
+  adi şəkil yolu əlçatmaz olsa, əvvəlcə bu nüsxə yoxlanır, o da yoxdursa yer tutucu qalır.
 
 ### Mağaza məlumatları
 
