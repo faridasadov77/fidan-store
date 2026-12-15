@@ -425,6 +425,17 @@
       (event) => {
         const target = event.target;
         if (!target || target.tagName !== 'IMG') return;
+
+        // index.html embeds local catalog images as a fallback so the photo still
+        // appears when only the HTML file is deployed (or an asset path is broken).
+        const originalSrc = target.getAttribute('src') || '';
+        const inlineFallback = window.FIDAN_IMAGE_FALLBACKS && window.FIDAN_IMAGE_FALLBACKS[originalSrc];
+        if (inlineFallback && target.getAttribute('data-inline-fallback-tried') !== 'true') {
+          target.setAttribute('data-inline-fallback-tried', 'true');
+          target.src = inlineFallback;
+          return;
+        }
+
         const owner = target.getAttribute('data-img-owner') || '';
         const holder = document.createElement('div');
         holder.innerHTML = placeholderHtml(owner);
@@ -761,12 +772,6 @@
     main.innerHTML = '';
     main.appendChild(img);
     bindImageFallbacks(main);
-    // Şəkil yüklənməsə belə, əsas sahə boş qalmasın
-    if (img) {
-      img.addEventListener('error', () => {
-        if (main.contains(img)) main.innerHTML = placeholderHtml(owner);
-      });
-    }
     $$('#dialogBody [data-thumb]').forEach((t, i) => {
       t.setAttribute('aria-current', i === idx ? 'true' : 'false');
     });

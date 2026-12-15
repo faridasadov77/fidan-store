@@ -7,10 +7,11 @@
  *   - assets/css/styles.css (+ lokal .woff2 şriftləri base64) → <style id="fidan-inline-styles">
  *   - data/catalog.js → window.FIDAN_CATALOG yoxdursa işləyən ehtiyat <script>
  *   - assets/js/app.js → window.FidanApp yoxdursa işləyən ehtiyat <script>
+ *   - Lokal məhsul şəkilləri → şəkil faylı əlçatmaz olduqda istifadə edilən data URI ehtiyatı
  *
  * Beləliklə, index.html faylı təkbaşına (yükləmə, Android content://, file://, oflayn)
- * açıldıqda da tam dizayn, şriftlər və funksionallıqla işləyir; HTTP/server mühitində
- * isə xarici assets/* və data/catalog.js faylları üstünlük təşkil edir.
+ * açıldıqda da tam dizayn, şriftlər, məhsul şəkilləri və funksionallıqla işləyir; HTTP/server
+ * mühitində isə xarici assets/* və data/catalog.js faylları üstünlük təşkil edir.
  *
  * İstifadə:
  *   npm run build           (index.html-i yeniləyir)
@@ -18,6 +19,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,6 +28,7 @@ const CSS_PATH = path.join(ROOT, 'assets/css/styles.css');
 const CATALOG_PATH = path.join(ROOT, 'data/catalog.js');
 const APP_PATH = path.join(ROOT, 'assets/js/app.js');
 const FAVICON_PATH = path.join(ROOT, 'assets/favicon.svg');
+const require = createRequire(import.meta.url);
 
 const CHECK_ONLY = process.argv.includes('--check');
 
@@ -65,9 +68,62 @@ function buildInlineStyles() {
   return `<style id="fidan-inline-styles">\n${css.trimEnd()}\n</style>`;
 }
 
+function buildInlineImageFallbacks() {
+  const catalog = require(CATALOG_PATH);
+  const fallbacks = {};
+  const mimeByExtension = {
+    '.avif': 'image/avif',
+    '.gif': 'image/gif',
+    '.jpeg': 'image/jpeg',
+    '.jpg': 'image/jpeg',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
+  };
+
+  for (const product of Array.isArray(catalog.products) ? catalog.products : []) {
+    if (!product) continue;
+    const raw = product.image != null ? product.image : product.images;
+    const images = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+    for (const image of images) {
+      const src = typeof image === 'string'
+        ? image.trim()
+        : image && typeof image.src === 'string'
+          ? image.src.trim()
+          : '';
+      if (!src || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) continue;
+
+      let decodedPath;
+      try {
+        decodedPath = decodeURIComponent(src.split(/[?#]/, 1)[0]);
+      } catch {
+        continue;
+      }
+      const relativePath = decodedPath.replace(/\\/g, '/').replace(/^\/+/, '');
+      const filePath = path.resolve(ROOT, relativePath);
+      if (filePath === ROOT || !filePath.startsWith(ROOT + path.sep)) continue;
+
+      const mime = mimeByExtension[path.extname(filePath).toLowerCase()];
+      if (!mime) continue;
+      let stat;
+      try {
+        stat = fs.statSync(filePath);
+      } catch {
+        continue;
+      }
+      if (!stat.isFile()) continue;
+
+      fallbacks[src] = `data:${mime};base64,${fs.readFileSync(filePath).toString('base64')}`;
+    }
+  }
+
+  return fallbacks;
+}
+
 function buildInlineCatalog() {
   const code = escapeInlineScript(fs.readFileSync(CATALOG_PATH, 'utf8')).trimEnd();
-  return `<script id="fidan-inline-catalog">\nif (!window.FIDAN_CATALOG) {\n${code}\n}\n</script>`;
+  const imageFallbacks = escapeInlineScript(JSON.stringify(buildInlineImageFallbacks()));
+  return `<script id="fidan-inline-catalog">\nif (!window.FIDAN_CATALOG) {\n${code}\n}\nwindow.FIDAN_IMAGE_FALLBACKS = ${imageFallbacks};\n</script>`;
 }
 
 function buildInlineApp() {
