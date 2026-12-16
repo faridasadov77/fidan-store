@@ -1,21 +1,32 @@
 #!/usr/bin/env node
 /**
- * FİDAN STORE — index.html daxilinə tək-fayl (standalone) ehtiyat resurslarını yerləşdirir.
+ * FİDAN STORE — index.html və dist/index.html üçün ehtiyat (fallback) bloklarını yerləşdirir.
  *
  * Nə edir:
  *   - assets/favicon.svg → data:image/svg+xml URI
  *   - assets/css/styles.css (+ lokal .woff2 şriftləri base64) → <style id="fidan-inline-styles">
  *   - data/catalog.js → window.FIDAN_CATALOG yoxdursa işləyən ehtiyat <script>
  *   - assets/js/app.js → window.FidanApp yoxdursa işləyən ehtiyat <script>
- *   - Lokal məhsul şəkilləri → şəkil faylı əlçatmaz olduqda istifadə edilən data URI ehtiyatı
  *
- * Beləliklə, index.html faylı təkbaşına (yükləmə, Android content://, file://, oflayn)
- * açıldıqda da tam dizayn, şriftlər, məhsul şəkilləri və funksionallıqla işləyir; HTTP/server
- * mühitində isə xarici assets/* və data/catalog.js faylları üstünlük təşkil edir.
+ * İKİ NÖV ÇIXIŞ HAZIRLAYIR:
+ *   1) index.html (HTTP ilə verilən əsas səhifə)
+ *        - Xarici assets/* və data/catalog.js istifadə olunur; məhsul şəkilləri
+ *          loading="lazy" ilə xarici fayllardan yüklənir.
+ *        - Məhsul şəkillərinin base64 ehtiyatı BURAYA YAZILMIR (həcmi şişirtməmək və
+ *          lazy-load-u pozmamaq üçün). Şəkil yolu əlçatmaz olsa, sadəcə yer tutucu göstərilir.
+ *   2) dist/index.html (tək-fayl / offline rejim)
+ *        - Üstəlik bütün lokal məhsul şəkillərinin data-URI ehtiyatını daşıyır, beləliklə
+ *          fayl təkbaşına (file://, Android content://, oflayn) da tam işləyir.
+ *
+ * Məhsul şəkli budcəsi:
+ *   - Böyük və ya ölçülü şəkillər base64 ilə kodlananda index.html-i (və dist-i) şişirdir.
+ *     Bu səbəbdən build zamanı hər məhsul şəkli üçün ölçü/bayt budcəsi yoxlanır və
+ *     aşılıbsa XƏBƏRDARLIQ verilir (--strict ilə xəta kimi dayandırıla bilər).
  *
  * İstifadə:
- *   npm run build           (index.html-i yeniləyir)
+ *   npm run build           (index.html + dist/index.html yeniləyir)
  *   npm run check:build     (sinxronluğu yoxlayır, fayla yazmır)
+ *   node scripts/build.mjs --strict   (budcə aşılırsa 1 ilə çıxır)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX_PATH = path.join(ROOT, 'index.html');
+const DIST_PATH = path.join(ROOT, 'dist', 'index.html');
 const CSS_PATH = path.join(ROOT, 'assets/css/styles.css');
 const CATALOG_PATH = path.join(ROOT, 'data/catalog.js');
 const APP_PATH = path.join(ROOT, 'assets/js/app.js');
@@ -31,6 +43,14 @@ const FAVICON_PATH = path.join(ROOT, 'assets/favicon.svg');
 const require = createRequire(import.meta.url);
 
 const CHECK_ONLY = process.argv.includes('--check');
+const STRICT = process.argv.includes('--strict');
+
+// Məhsul şəkli budcəsi — base64 ilə kodlananda həcmi təxminən 1.33× böyüyür.
+const IMAGE_BUDGET = {
+  maxBytes: 150 * 1024, // tək şəkil üçün maksimal fayl ölçüsü (~150 KB)
+  maxDim: 1200, // tək şəklin maksimal eni/hündürlüyü (px)
+  maxTotalInlineBytes: 1024 * 1024, // dist/index.html daxilindəki ümumi base64 şəkil həcmi (~1 MB)
+};
 
 function escapeInlineScript(code) {
   return code
@@ -68,18 +88,23 @@ function buildInlineStyles() {
   return `<style id="fidan-inline-styles">\n${css.trimEnd()}\n</style>`;
 }
 
-function buildInlineImageFallbacks() {
+const mimeByExtension = {
+  '.avif': 'image/avif',
+  '.gif': 'image/gif',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+};
+
+/**
+ * Kataloqdakı bütün lokal məhsul şəkillərini tapıb { src: dataURI } obyektini qaytarır.
+ * Yalnız mövcud, yerli (data:/http(s):// olmayan) və tanınan tipdə olan şəkillər götürülür.
+ */
+function collectImageFallbacks() {
   const catalog = require(CATALOG_PATH);
   const fallbacks = {};
-  const mimeByExtension = {
-    '.avif': 'image/avif',
-    '.gif': 'image/gif',
-    '.jpeg': 'image/jpeg',
-    '.jpg': 'image/jpeg',
-    '.png': 'image/png',
-    '.svg': 'image/svg+xml',
-    '.webp': 'image/webp',
-  };
 
   for (const product of Array.isArray(catalog.products) ? catalog.products : []) {
     if (!product) continue;
@@ -122,13 +147,145 @@ function buildInlineImageFallbacks() {
 
 function buildInlineCatalog() {
   const code = escapeInlineScript(fs.readFileSync(CATALOG_PATH, 'utf8')).trimEnd();
-  const imageFallbacks = escapeInlineScript(JSON.stringify(buildInlineImageFallbacks()));
-  return `<script id="fidan-inline-catalog">\nif (!window.FIDAN_CATALOG) {\n${code}\n}\nwindow.FIDAN_IMAGE_FALLBACKS = ${imageFallbacks};\n</script>`;
+  return `<script id="fidan-inline-catalog">\nif (!window.FIDAN_CATALOG) {\n${code}\n}\n</script>`;
+}
+
+function buildInlineImages(include) {
+  if (!include) return '';
+  const fallbacks = collectImageFallbacks();
+  return `<script id="fidan-inline-images">\nwindow.FIDAN_IMAGE_FALLBACKS = ${escapeInlineScript(JSON.stringify(fallbacks))};\n</script>`;
 }
 
 function buildInlineApp() {
   const code = escapeInlineScript(fs.readFileSync(APP_PATH, 'utf8')).trimEnd();
   return `<script id="fidan-inline-app">\nif (!window.FidanApp) {\n${code}\n}\n</script>`;
+}
+
+/**
+ * Şəkil buferindən en/hündürlük oxuyur (JPEG, PNG, GIF, WebP). Bilinməyənsə null.
+ */
+function imageDimensions(buf) {
+  try {
+    const sig = buf.subarray(0, 8).toString('hex');
+    // PNG: IHDR — width @16 (u32 BE), height @20 (u32 BE)
+    if (sig.startsWith('89504e47')) {
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+    // GIF: width @6 (u16 LE), height @8 (u16 LE)
+    if (sig.startsWith('47494638')) {
+      return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+    }
+    // WebP: 'RIFF'....'WEBP'
+    if (sig.startsWith('52494646') && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+      const fmt = buf.subarray(12, 16).toString('ascii');
+      if (fmt === 'VP8 ') {
+        return { width: buf.readUInt16LE(26) + 1, height: buf.readUInt16LE(28) + 1 };
+      }
+      if (fmt === 'VP8L') {
+        const b = buf.readUInt32LE(21);
+        return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+      }
+      if (fmt === 'VP8X') {
+        return {
+          width: (buf.readUInt32LE(24) & 0xffffff) + 1,
+          height: (buf.readUInt32LE(28) & 0xffffff) + 1,
+        };
+      }
+      return null;
+    }
+    // JPEG: SOF0–SOF15 (C4, C8, CC istisna) markerindən
+    if (sig.startsWith('ffd8ff')) {
+      let off = 2;
+      while (off + 9 < buf.length) {
+        if (buf[off] !== 0xff) { off++; continue; }
+        const marker = buf[off + 1];
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { width: buf.readUInt16BE(off + 7), height: buf.readUInt16BE(off + 5) };
+        }
+        const len = buf.readUInt16BE(off + 2);
+        off += 2 + len;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Məhsul şəkillərinin ölçü/bayt budcəsini yoxlayır. Aşılırsa XƏBƏRDARLIQ çap edir.
+ * Qayitsın: { warned: boolean, totalInlineBytes: number }
+ */
+function checkImageBudgets() {
+  const catalog = require(CATALOG_PATH);
+  const warned = [];
+  let totalInlineBytes = 0;
+
+  const visit = (src) => {
+    if (!src || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) return;
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(src.split(/[?#]/, 1)[0]);
+    } catch {
+      return;
+    }
+    const relativePath = decodedPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    const filePath = path.resolve(ROOT, relativePath);
+    if (filePath === ROOT || !filePath.startsWith(ROOT + path.sep)) return;
+    if (!mimeByExtension[path.extname(filePath).toLowerCase()]) return;
+    let stat;
+    try {
+      stat = fs.statSync(filePath);
+    } catch {
+      return;
+    }
+    if (!stat.isFile()) return;
+
+    const bytes = stat.size;
+    const dim = imageDimensions(fs.readFileSync(filePath));
+    totalInlineBytes += Math.ceil(bytes * 4 / 3); // base64 şişməsi (təxmini)
+
+    if (bytes > IMAGE_BUDGET.maxBytes) {
+      warned.push(
+        `  ⚠ ${src} — ${bytes > 1024 * 1024 ? (bytes / 1048576).toFixed(2) + ' MB' : (bytes / 1024).toFixed(1) + ' KB'} ` +
+        `(budcə ${(IMAGE_BUDGET.maxBytes / 1024).toFixed(0)} KB-dan böyük). Şəkli 800–1000 px-ə kiçildib sıxışdırın.`
+      );
+    }
+    if (dim && (dim.width > IMAGE_BUDGET.maxDim || dim.height > IMAGE_BUDGET.maxDim)) {
+      warned.push(
+        `  ⚠ ${src} — ${dim.width}×${dim.height} px (budcə ${IMAGE_BUDGET.maxDim} px-dan böyük). ` +
+        `Ölçünü kiçildin (məs. 1000 px-ə).`
+      );
+    }
+  };
+
+  for (const product of Array.isArray(catalog.products) ? catalog.products : []) {
+    if (!product) continue;
+    const raw = product.image != null ? product.image : product.images;
+    const images = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+    for (const image of images) {
+      const src = typeof image === 'string' ? image.trim() : image && typeof image.src === 'string' ? image.src.trim() : '';
+      visit(src);
+    }
+  }
+
+  if (warned.length) {
+    console.log('\n⚠ Məhsul şəkli budcəsi aşıldı (base64 ilə kodlananda dist/index.html şişir):');
+    warned.forEach((w) => console.log(w));
+    if (STRICT) {
+      throw new Error(`${warned.length} məhsul şəkli budcəsini aşıb (--strict).`);
+    }
+  }
+
+  if (totalInlineBytes > IMAGE_BUDGET.maxTotalInlineBytes) {
+    const msg =
+      `  ⚠ Bütün məhsul şəkillərinin base64 həcmi təxminən ${(totalInlineBytes / 1048576).toFixed(2)} MB ` +
+      `(budcə ${(IMAGE_BUDGET.maxTotalInlineBytes / 1048576).toFixed(0)} MB). dist/index.html çox böyük ola bilər.`;
+    console.log(msg);
+    if (STRICT) throw new Error('Ümumi şəkil budcəsi aşıldı (--strict).');
+  }
+
+  return { warned: warned.length > 0, totalInlineBytes };
 }
 
 function replaceBlock(html, name, innerContent) {
@@ -146,23 +303,43 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** Verilmiş index.html-dən dist/index.html hazırlayır (şəkil ehtiyatları ilə). */
+function buildDist(indexHtml) {
+  return replaceBlock(indexHtml, 'INLINE-IMAGES', buildInlineImages(true));
+}
+
 const current = fs.readFileSync(INDEX_PATH, 'utf8');
+
+// HTTP-served index.html: şəkil ehtiyatları BURADA YOXDUR (əvəzinə dist-də).
 let next = current;
 next = replaceBlock(next, 'FAVICON', buildFaviconTag());
 next = replaceBlock(next, 'INLINE-STYLES', buildInlineStyles());
 next = replaceBlock(next, 'INLINE-CATALOG', buildInlineCatalog());
+next = replaceBlock(next, 'INLINE-IMAGES', '');
 next = replaceBlock(next, 'INLINE-APP', buildInlineApp());
 
+// Məhsul şəkli budcə yoxlaması (xəbərdarlıq üçün).
+checkImageBudgets();
+
+const distCurrent = fs.existsSync(DIST_PATH) ? fs.readFileSync(DIST_PATH, 'utf8') : '';
+const nextDist = buildDist(next);
+
 if (CHECK_ONLY) {
-  if (next !== current) {
-    console.error('index.html ehtiyat blokları mənbə faylları ilə sinxron deyil. `npm run build` işə salın.');
+  if (next !== current || nextDist !== distCurrent) {
+    console.error('index.html / dist/index.html ehtiyat blokları mənbə faylları ilə sinxron deyil. `npm run build` işə salın.');
     process.exit(1);
   }
-  console.log('✓ index.html mənbə faylları ilə tam sinxrondur.');
+  console.log('✓ index.html və dist/index.html mənbə faylları ilə tam sinxrondur.');
 } else {
   if (next !== current) {
     fs.writeFileSync(INDEX_PATH, next, 'utf8');
   }
-  const kb = (Buffer.byteLength(next, 'utf8') / 1024).toFixed(1);
-  console.log(`✓ index.html yeniləndi (${kb} KB, tək-fayl rejimdə də tam işləyir).`);
+  fs.mkdirSync(path.dirname(DIST_PATH), { recursive: true });
+  if (nextDist !== distCurrent) {
+    fs.writeFileSync(DIST_PATH, nextDist, 'utf8');
+  }
+  const idxKb = (Buffer.byteLength(next, 'utf8') / 1024).toFixed(1);
+  const distKb = (Buffer.byteLength(nextDist, 'utf8') / 1024).toFixed(1);
+  console.log(`✓ index.html yeniləndi (${idxKb} KB — şəkil base64-siz, HTTP üçün).`);
+  console.log(`✓ dist/index.html yaradıldı (${distKb} KB — tək-fayl/offline rejim, şəkil ehtiyatları ilə).`);
 }
