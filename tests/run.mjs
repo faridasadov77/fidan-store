@@ -107,16 +107,10 @@ const mockCatalog = {
     shippingNote: 'Bakı üzrə pulsuz çatdırılma',
     banner: { title: 'Test banner', text: 'Test banner mətni' },
   },
-  categories: [
-    { id: 'geyim', name: 'Geyim', description: 'Geyimlər', icon: '<circle cx="12" cy="12" r="4"/>' },
-    { id: 'ev', name: 'Ev', description: 'Ev əşyaları', icon: '<rect x="5" y="5" width="14" height="14"/>' },
-    { id: 'bos', name: 'Boş Bölmə', icon: '' },
-  ],
   products: [
     {
       id: 'p1',
       name: 'Kətan köynək',
-      category: 'geyim',
       price: 45.5,
       oldPrice: 65,
       image: 'assets/images/products/p1.jpg',
@@ -134,7 +128,6 @@ const mockCatalog = {
     {
       id: 'p2',
       name: 'Çay dəsti',
-      category: 'ev',
       price: 120,
       oldPrice: null,
       image: ['assets/images/products/p2-1.jpg', 'assets/images/products/p2-2.jpg'],
@@ -147,7 +140,6 @@ const mockCatalog = {
     {
       id: 'p3',
       name: 'Masa lampası',
-      category: 'ev',
       price: 30,
       image: '',
       short: 'İşıqlı masa lampası',
@@ -159,7 +151,6 @@ const mockCatalog = {
     {
       id: 'p4',
       name: '',
-      category: 'geyim',
       price: null,
       image: null,
       short: 'Adsız məhsul',
@@ -180,15 +171,12 @@ console.log('\nFİDAN STORE kataloq testləri\n');
 await test('Real kataloq faylı düzgün yüklənir və strukturu gözləniləndir', () => {
   const cat = require(catalogPath);
   assert.ok(cat.store && typeof cat.store.name === 'string' && cat.store.name.length > 0);
-  assert.ok(Array.isArray(cat.categories));
+  assert.equal(cat.categories, undefined, 'Kateqoriyalar tamamilə silinməlidir');
   assert.ok(Array.isArray(cat.products));
-  const categoryIds = cat.categories.map((c) => c.id);
-  assert.equal(new Set(categoryIds).size, categoryIds.length, 'Kateqoriya ID-ləri unikal olmalıdır');
   assert.equal(new Set(cat.products.map((p) => p.id)).size, cat.products.length, 'Məhsul ID-ləri unikal olmalıdır');
-  cat.categories.forEach((c) => assert.ok(c.name && c.name.trim(), 'Kateqoriyanın adı olmalıdır'));
   cat.products.forEach((p) => {
     assert.ok(p.id != null && String(p.id).trim(), 'Məhsul ID-si olmalıdır');
-    assert.ok(categoryIds.includes(p.category), `Məhsul ${p.id} mövcud kateqoriyaya aid olmalıdır`);
+    assert.equal(p.category, undefined, `Məhsul ${p.id} kateqoriya sahəsi olmamalıdır`);
     const rawImages = Array.isArray(p.image) ? p.image : (p.image ? [p.image] : []);
     rawImages.forEach((raw) => {
       const src = typeof raw === 'string' ? raw : raw && raw.src;
@@ -230,19 +218,26 @@ await test('Boş kataloqda: kart yoxdur, izahlı boş vəziyyət göstərilir', 
   assert.equal(document.querySelector('#productGrid').hidden, true);
 });
 
-await test('Boş kataloqda kateqoriya kartları və çiplər 0 məhsulla göstərilir', async () => {
+await test('Kateqoriya interfeysi tamamilə yoxdur (bölmə, çiplər, footer, statistika, kart etiketi)', async () => {
+  const { window, document } = await boot({ mockCatalog });
+  assert.equal(document.querySelector('#categories'), null);
+  assert.equal(document.querySelector('#categoryGrid'), null);
+  assert.equal(document.querySelector('#filterChips'), null);
+  assert.equal(document.querySelector('#footerCategories'), null);
+  assert.equal(document.querySelector('[data-stat="categories"]'), null);
+  assert.equal(document.querySelector('.main-nav a[href="#categories"]'), null);
+  assert.equal(document.querySelector('.mobile-nav a[href="#categories"]'), null);
+  assert.equal(document.querySelector('#productGrid .card-cat'), null);
+  assert.equal(window.FidanApp.state.category, undefined, 'state.category olmamalıdır');
+  assert.equal(window.FidanApp.setCategory, undefined, 'setCategory API-dən çıxarılmalıdır');
+});
+
+await test('Boş kataloqda: seçilmişlər gizli, nəticə sayı mesajı düzgündür', async () => {
   const { document } = await boot({ mockCatalog: emptyCatalog });
-  const cards = document.querySelectorAll('#categoryGrid .category-card');
-  assert.ok(cards.length >= 4, 'Kateqoriya kartları render olunmalıdır');
-  cards.forEach((c) => {
-    assert.match(c.querySelector('.category-count').textContent, /^0 məhsul$/);
-  });
-  const chips = document.querySelectorAll('#filterChips .chip');
-  assert.equal(chips.length, cards.length + 1, '"Hamısı" çipi + bütün kateqoriyalar');
-  assert.match(chips[0].textContent, /Hamısı/);
-  assert.match(chips[0].querySelector('.chip-count').textContent, /^0$/);
   assert.equal(document.querySelector('#featured').hidden, true, 'Seçilmişlər bölməsi gizli olmalıdır');
   assert.match(document.querySelector('#resultCount').textContent, /Hələ məhsul əlavə olunmayıb/);
+  assert.equal(document.querySelector('#categoryGrid'), null);
+  assert.equal(document.querySelector('#filterChips'), null);
 });
 
 /* ─────────── 2. Dolu kataloqla render ─────────── */
@@ -253,7 +248,7 @@ await test('Məhsul kartları düzgün render olunur (ad, qiymət, endirim, yer 
 
   const p1 = cards[0];
   assert.equal(p1.querySelector('.card-title').textContent.trim(), 'Kətan köynək');
-  assert.equal(p1.querySelector('.card-cat').textContent.trim(), 'Geyim');
+  assert.equal(p1.querySelector('.card-cat'), null, 'Kartda kateqoriya etiketi olmamalıdır');
   assert.equal(norm(p1.querySelector('.card-price:not(.is-old)').textContent), '45,5 ₼');
   assert.equal(norm(p1.querySelector('.card-price.is-old').textContent), '65 ₼');
   assert.equal(p1.querySelector('.badge-sale').textContent.trim(), '-30%');
@@ -278,7 +273,7 @@ await test('Məhsul kartları düzgün render olunur (ad, qiymət, endirim, yer 
 await test('Hero statistikası və mağaza məlumatı doldurulur', async () => {
   const { document } = await boot({ mockCatalog });
   assert.equal(document.querySelector('[data-stat="products"]').textContent, '4');
-  assert.equal(document.querySelector('[data-stat="categories"]').textContent, '3');
+  assert.equal(document.querySelector('[data-stat="categories"]'), null);
   assert.equal(document.querySelector('[data-stat="inStock"]').textContent, '3');
   assert.equal(document.querySelector('.brand-name').textContent, 'Test Mağaza');
   assert.equal(document.querySelector('[data-store-tagline]').textContent, 'Test şüarı');
@@ -323,46 +318,6 @@ await test('Seçilmişlər bölməsi yalnız featured məhsulları göstərir', 
 });
 
 /* ─────────── 3. Filtr, axtarış, sıralama ─────────── */
-await test('Kateqoriya filtri işləyir (kart, çip və URL sinxronu)', async () => {
-  const { window, document } = await boot({ mockCatalog });
-  document.querySelector('#categoryGrid [data-category="ev"]').click();
-  assert.equal(window.FidanApp.state.category, 'ev');
-  assert.equal(document.querySelectorAll('#productGrid .product-card').length, 2);
-  assert.equal(document.querySelector('#categoryGrid [data-category="ev"]').getAttribute('aria-pressed'), 'true');
-  assert.equal(document.querySelector('#filterChips [data-chip="ev"]').getAttribute('aria-pressed'), 'true');
-  assert.match(window.location.search, /kateqoriya=ev/);
-  assert.match(document.querySelector('#resultCount').textContent, /Ev.*2 məhsul/);
-  // eyni kateqoriyaya yenidən klik → bütün kataloq
-  document.querySelector('#categoryGrid [data-category="ev"]').click();
-  assert.equal(window.FidanApp.state.category, 'all');
-  assert.equal(document.querySelectorAll('#productGrid .product-card').length, 4);
-  assert.doesNotMatch(window.location.search, /kateqoriya=/);
-});
-
-await test('Kateqoriya kartındakı say açar filtrdən asılı olmayaraq sabit qalır', async () => {
-  const { document } = await boot({ mockCatalog });
-  const countOf = (id) => document.querySelector('#filterChips [data-chip="' + id + '"] .chip-count').textContent;
-  assert.equal(countOf('geyim'), '2');
-  assert.equal(countOf('ev'), '2');
-  document.querySelector('#filterChips [data-chip="ev"]').click();
-  assert.equal(countOf('geyim'), '2');
-  assert.equal(countOf('ev'), '2');
-});
-
-await test('Boş kateqoriyada izahlı boş vəziyyət və sıfırlama düyməsi göstərilir', async () => {
-  const { window, document } = await boot({ mockCatalog });
-  document.querySelector('#filterChips [data-chip="bos"]').click();
-  assert.equal(document.querySelectorAll('#productGrid .product-card').length, 0);
-  assert.equal(document.querySelector('#emptyState').hidden, false);
-  assert.match(document.querySelector('#emptyTitle').textContent, /boşdur/i);
-  assert.match(document.querySelector('#emptyText').textContent, /Boş Bölmə/);
-  assert.equal(document.querySelector('#resetFiltersEmpty').hidden, false);
-  document.querySelector('#resetFiltersEmpty').click();
-  assert.equal(window.FidanApp.state.category, 'all');
-  assert.equal(document.querySelectorAll('#productGrid .product-card').length, 4);
-  assert.equal(document.querySelector('#emptyState').hidden, true);
-});
-
 await test('Axtarış (Azərbaycan hərfləri ilə) məhsulları süzgəcdən keçirir', async () => {
   const { window, document } = await boot({ mockCatalog });
   const input = document.querySelector('#searchInput');
@@ -390,7 +345,7 @@ await test('Axtarış (Azərbaycan hərfləri ilə) məhsulları süzgəcdən ke
   assert.equal(document.querySelector('#searchClear').hidden, true);
 });
 
-await test('Axtarış kateqoriya adı və xüsusiyyətlər üzrə də tapır (böyük/kiçik hərf fərqi yoxdur)', async () => {
+await test('Axtarış təsvir və xüsusiyyətlər üzrə də tapır (böyük/kiçik hərf fərqi yoxdur)', async () => {
   const { window, document } = await boot({ mockCatalog });
   const input = document.querySelector('#searchInput');
   input.value = 'PORSELEN';
@@ -404,12 +359,6 @@ await test('Axtarış kateqoriya adı və xüsusiyyətlər üzrə də tapır (b�
   await waitSearch();
   assert.equal(document.querySelectorAll('#productGrid .product-card').length, 1);
   assert.equal(document.querySelector('#productGrid .card-title').textContent.trim(), 'Kətan köynək');
-
-  // kateqoriya adı ilə
-  input.value = 'geyim';
-  input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  await waitSearch();
-  assert.equal(document.querySelectorAll('#productGrid .product-card').length, 2);
 });
 
 await test('Sıralama: qiymət (artan/azalan), ən yenilər, ad', async () => {
@@ -442,20 +391,19 @@ await test('Sıralama: qiymət (artan/azalan), ən yenilər, ad', async () => {
   assert.doesNotMatch(window.location.search, /sira=/);
 });
 
-await test('Filtr + axtarış birlikdə işləyir; nəticə sayı düzgün göstərilir', async () => {
+await test('Axtarış və nəticə sayı birlikdə düzgün işləyir; sıfırlama bərpa edir', async () => {
   const { window, document } = await boot({ mockCatalog });
-  document.querySelector('#filterChips [data-chip="ev"]').click();
   const input = document.querySelector('#searchInput');
   input.value = 'lampa';
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   await waitSearch();
   assert.equal(document.querySelectorAll('#productGrid .product-card').length, 1);
   const count = document.querySelector('#resultCount').textContent;
-  assert.match(count, /Ev/);
   assert.match(count, /lampa/);
   assert.match(count, /1 məhsul/);
   window.FidanApp.resetFilters();
   assert.equal(document.querySelectorAll('#productGrid .product-card').length, 4);
+  assert.equal(document.querySelector('#resultCount').textContent, '4 məhsul');
 });
 
 /* ─────────── 4. Məhsul pəncərəsi ─────────── */
@@ -525,12 +473,11 @@ await test('WhatsApp nömrəsi yoxdursa "Sifariş üçün əlaqə" düyməsi gö
   assert.equal(document.querySelector('#toast').classList.contains('is-visible'), true);
 });
 
-await test('URL parametrləri ilə açılış: kateqoriya, axtarış, sıralama və məhsul', async () => {
+await test('URL parametrləri ilə açılış: axtarış, sıralama və məhsul; köhnə kateqoriya parametri yox sayılır', async () => {
   const { window, document } = await boot({
     mockCatalog,
-    url: 'http://localhost/index.html?kateqoriya=ev&q=lampa&sira=price-asc&mehsul=p3',
+    url: 'http://localhost/index.html?q=lampa&sira=price-asc&mehsul=p3',
   });
-  assert.equal(window.FidanApp.state.category, 'ev');
   assert.equal(window.FidanApp.state.query, 'lampa');
   assert.equal(window.FidanApp.state.sort, 'price-asc');
   assert.equal(document.querySelector('#searchInput').value, 'lampa');
@@ -540,9 +487,9 @@ await test('URL parametrləri ilə açılış: kateqoriya, axtarış, sıralama 
   assert.equal(document.querySelector('#productDialog').hasAttribute('open'), true);
   assert.equal(document.querySelector('#dialogBody .detail-title').textContent.trim(), 'Masa lampası');
 
-  // yanlış parametrlər təhlükəsiz şəkildə udulur
-  const bad = await boot({ mockCatalog, url: 'http://localhost/index.html?kateqoriya=yoxdur&sira=yoxdur&mehsul=yoxdur' });
-  assert.equal(bad.window.FidanApp.state.category, 'all');
+  // yanlış və köhnə (kateqoriya) parametrlər təhlükəsiz şəkildə udulur
+  const bad = await boot({ mockCatalog, url: 'http://localhost/index.html?kateqoriya=ev&sira=yoxdur&mehsul=yoxdur' });
+  assert.equal(bad.window.FidanApp.state.query, '');
   assert.equal(bad.window.FidanApp.state.sort, 'default');
   assert.equal(bad.document.querySelector('#productDialog').hasAttribute('open'), false);
   assert.equal(bad.document.querySelectorAll('#productGrid .product-card').length, 4);
@@ -619,31 +566,14 @@ await test('Dialog Esc və fon kliklə bağlanır', async () => {
   assert.equal(dialog.hasAttribute('open'), false);
 });
 
-await test('Kateqoriya kartındakı SVG ikonlar təhlükəsiz şəkildə yerləşdirilir', async () => {
-  const { document } = await boot({ mockCatalog });
-  const icon = document.querySelector('#categoryGrid .category-icon svg');
-  assert.ok(icon);
-  assert.equal(icon.getAttribute('viewBox'), '0 0 24 24');
-  assert.ok(icon.querySelector('circle'));
-});
-
 await test('Mobil naviqasiya linkləri mövcuddur və bölmələrə yönləndirir', async () => {
   const { document } = await boot({ mockCatalog });
   const links = Array.from(document.querySelectorAll('.mobile-nav a'));
-  assert.equal(links.length, 4);
+  assert.equal(links.length, 3);
   links.forEach((a) => {
     const id = a.getAttribute('href').slice(1);
     assert.ok(document.getElementById(id), '#' + id + ' bölməsi mövcud olmalıdır');
   });
-});
-
-await test('Footer kateqoriya linkləri filtri tətbiq edir', async () => {
-  const { window, document } = await boot({ mockCatalog });
-  const link = document.querySelector('#footerCategories [data-category-link="ev"]');
-  assert.ok(link);
-  link.click();
-  assert.equal(window.FidanApp.state.category, 'ev');
-  assert.equal(document.querySelectorAll('#productGrid .product-card').length, 2);
 });
 
 /* ─────────── 6. Tək-fayl (standalone) rejim ─────────── */
@@ -688,14 +618,15 @@ await test('Tək-fayl dist/index.html xarici fayllar olmadan tam render olunur',
 
   // Inline JS ehtiyatları kataloqu və UI-ni tam qurmalıdır
   const catalog = window.FIDAN_CATALOG;
-  assert.ok(catalog && Array.isArray(catalog.categories) && Array.isArray(catalog.products));
+  assert.ok(catalog && Array.isArray(catalog.products));
+  assert.equal(catalog.categories, undefined, 'Tək-fayl kataloqunda kateqoriya olmamalıdır');
   assert.ok(window.FidanApp);
   assert.equal(document.querySelector('.brand-name').textContent.trim(), catalog.store.name);
   assert.equal(document.title, 'Fidan Store — Məhsul kataloqu');
   assert.equal(document.querySelector('#heroTitle').textContent.trim(), 'Müxtəlif məhsullar, bir ünvanda');
-  assert.equal(document.querySelectorAll('#categoryGrid .category-card').length, catalog.categories.length);
-  assert.equal(document.querySelectorAll('#filterChips .chip').length, catalog.categories.length + 1);
-  assert.equal(document.querySelectorAll('#footerCategories button').length, catalog.categories.length);
+  assert.equal(document.querySelector('#categoryGrid'), null);
+  assert.equal(document.querySelector('#filterChips'), null);
+  assert.equal(document.querySelector('#footerCategories'), null);
   assert.equal(document.querySelector('#emptyState').hidden, catalog.products.length > 0);
   const sample = catalog.products.find((p) => p.image);
   assert.ok(sample, 'Tək-fayl kataloqunda şəkilli məhsul olmalıdır');
@@ -735,10 +666,14 @@ await test('HTTP index yalnız xarici cache edilə bilən app, kataloq və CSS f
   assert.ok(Buffer.byteLength(html) < 40 * 1024, 'HTTP HTML shell kiçik qalmalıdır');
 });
 
-await test('Brauzerin Back düyməsi dialogu bağlayır və əvvəlki filtri bərpa edir', async () => {
+await test('Brauzerin Back düyməsi dialogu bağlayır və əvvəlki vəziyyəti bərpa edir', async () => {
   const { window, document } = await boot({ mockCatalog, url: 'http://localhost/index.html?q=əvvəlki' });
-  window.FidanApp.setCategory('geyim');
-  assert.equal(window.FidanApp.state.category, 'geyim');
+  const select = document.querySelector('#sortSelect');
+  select.value = 'name';
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(window.FidanApp.state.sort, 'name');
+  assert.match(window.location.search, /sira=name/);
+
   window.FidanApp.openProduct('p1');
   assert.equal(document.querySelector('#productDialog').hasAttribute('open'), true);
   assert.equal(new URLSearchParams(window.location.search).get('mehsul'), 'p1');
@@ -749,14 +684,14 @@ await test('Brauzerin Back düyməsi dialogu bağlayır və əvvəlki filtri bə
   await popped;
   await flush();
   assert.equal(document.querySelector('#productDialog').hasAttribute('open'), false, 'Back dialoqu bağlamalıdır');
-  assert.equal(window.FidanApp.state.category, 'geyim');
+  assert.equal(window.FidanApp.state.sort, 'name');
   assert.equal(new URLSearchParams(window.location.search).get('mehsul'), null);
 
   popped = waitPop();
   window.history.back();
   await popped;
   await flush();
-  assert.equal(window.FidanApp.state.category, 'all');
+  assert.equal(window.FidanApp.state.sort, 'default');
   assert.equal(window.FidanApp.state.query, 'əvvəlki');
 });
 
