@@ -148,9 +148,6 @@
     if (bannerTitle) bannerTitle.textContent = store.banner.title || 'Yeni məhsullar yoldadır';
     if (bannerText) bannerText.textContent = store.banner.text || 'Kataloq tədricən doldurulur. İzləməkdə qalın.';
 
-    const yearEl = $('#year');
-    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
-
     renderContact();
   }
 
