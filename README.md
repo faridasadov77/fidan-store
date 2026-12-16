@@ -30,10 +30,10 @@ Lokal baxmaq üçün:
 npm run dev        # http://localhost:8080
 ```
 
-və ya `dist/index.html` faylını birbaşa brauzerdə açın (`dist/index.html` tək-fayl / offline rejimdə tam işləyir: CSS, şriftlər, ikon, ehtiyat JS/kataloq və məhsul şəkillərinin data-URI nüsxələri daxilinə yerləşdirilib; HTTP-də verilən `index.html` isə kiçik shell-dir və CSS, kataloq və tətbiq kodunu cache edilə bilən xarici fayllardan yükləyir. Məhsul şəkilləri `loading="lazy"` ilə gəlir və base64 kimi HTML-ə daxil edilmir).
+və ya `index.html` faylını birbaşa brauzerdə açın (`index.html` tam müstəqildir: CSS, şriftlər, ikon, ehtiyat JS/kataloq və məhsul şəkillərinin data-URI nüsxələri daxilinə yerləşdirilib — fayl təkbaşına, `file://` və ya oflayn açıldıqda da düzgün görünür. HTTP-də veriləndə xarici CSS, kataloq və tətbiq kodu cache edilə bilən fayllardan yüklənir, məhsul şəkilləri `loading="lazy"` ilə gəlir; inline nüsxələr yalnız ehtiyat kimi qalır).
 Port dəyişmək üçün: `PORT=4000 npm run dev`.
 
-`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər, favicon və ya məhsul şəkilləri dəyişəndə HTTP shell-i və tək-fayl `dist/index.html` ehtiyatlarını yeniləmək üçün:
+`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər, favicon və ya məhsul şəkilləri dəyişəndə `index.html` daxilindəki ehtiyatları yeniləmək üçün:
 
 ```bash
 npm run build
@@ -74,7 +74,7 @@ Faylın yuxarı hissəsində hər sahə üçün izahlı nümunə var.
 - Tövsiyə olunan ölçü budcəsi: **ən çox 1000 px** (uzun tərəf) və **~150 KB** fayl ölçüsü; kvadrat (1:1) və ya portret/landşaft ola bilər. `.jpg` / `.webp` istifadə edin.
 - Fayl adında yalnız latın hərfləri, rəqəm və `-` istifadə edin (məs. `qulaqliq-01.jpg`).
 - Böyük və ya ölçülü şəkillər `npm run build` zamanı **XƏBƏRDARLIQ** verir (`--strict` ilə xəta kimi dayandırılır). Şəkli kiçildib sıxışdırmaq tövsiyə olunur.
-- Şəkil əlavə olunmayıbsa, sayt avtomatik səliqəli yer tutucu göstərir. `npm run build` ilə yaradılan `dist/index.html` yerli məhsul şəkillərinin data-URI ehtiyat nüsxəsini daşıyır (offline / `file://` üçün); əsas `index.html` isə şəkilləri xarici fayllardan lazy yükləyir və base64 kodlamır.
+- Şəkil əlavə olunmayıbsa, sayt avtomatik səliqəli yer tutucu göstərir. `index.html` yerli məhsul şəkillərinin data-URI ehtiyat nüsxəsini daşıyır (offline / `file://` üçün); HTTP-də veriləndə isə şəkillər xarici fayllardan lazy yüklənir, data-URI yalnız xarici fayl əlçatmaz olduqda ehtiyat kimi istifadə olunur.
 
 ### Mağaza məlumatları
 
@@ -101,7 +101,7 @@ assets/
   fonts/                Sora + Plus Jakarta Sans (OFL, lokal woff2)
   favicon.svg           Sayt ikonu
 data/catalog.js         BÜTÜN MƏLUMAT: mağaza, məhsullar
-scripts/build.mjs      `index.html` (HTTP üçün, şəkilsiz) və `dist/index.html` (tək-fayl/offline, şəkil ehtiyatları ilə) hazırlayır; məhsul şəkli ölçü budcəsini yoxlayır
+scripts/build.mjs      `index.html`-i (tam müstəqil: CSS, şriftlər, JS, kataloq və şəkil ehtiyatları daxildə) və `dist/index.html` nüsxəsini hazırlayır; məhsul şəkli ölçü budcəsini yoxlayır
 scripts/serve.mjs       Sadə statik server (asılılıq tələb etmir)
 tests/run.mjs           Avtomatik testlər (jsdom)
 ```
