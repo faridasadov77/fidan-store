@@ -32,10 +32,10 @@ Lokal baxmaq üçün:
 npm run dev        # http://localhost:8080
 ```
 
-və ya `dist/index.html` faylını birbaşa brauzerdə açın (`dist/index.html` tək-fayl / offline rejimdə tam işləyir: CSS, şriftlər, ikon, ehtiyat JS/kataloq və məhsul şəkillərinin data-URI nüsxələri daxilinə yerləşdirilib; `index.html` isə HTTP üçün optimallaşdırılıb — məhsul şəkilləri xarici fayllardan `loading="lazy"` ilə yüklənir və base64 ilə kodlanmır, beləliklə əsas səhifə kiçik qalır).
+və ya `dist/index.html` faylını birbaşa brauzerdə açın (`dist/index.html` tək-fayl / offline rejimdə tam işləyir: CSS, şriftlər, ikon, ehtiyat JS/kataloq və məhsul şəkillərinin data-URI nüsxələri daxilinə yerləşdirilib; HTTP-də verilən `index.html` isə kiçik shell-dir və CSS, kataloq və tətbiq kodunu cache edilə bilən xarici fayllardan yükləyir. Məhsul şəkilləri `loading="lazy"` ilə gəlir və base64 kimi HTML-ə daxil edilmir).
 Port dəyişmək üçün: `PORT=4000 npm run dev`.
 
-`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər, favicon və ya məhsul şəkilləri dəyişəndə tək-fayl `index.html` ehtiyat bloklarını yeniləmək üçün:
+`data/catalog.js`, `assets/css/styles.css`, `assets/js/app.js`, şriftlər, favicon və ya məhsul şəkilləri dəyişəndə HTTP shell-i və tək-fayl `dist/index.html` ehtiyatlarını yeniləmək üçün:
 
 ```bash
 npm run build

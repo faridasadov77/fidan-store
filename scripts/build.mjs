@@ -295,7 +295,9 @@ function replaceBlock(html, name, innerContent) {
   if (!re.test(html)) {
     throw new Error(`index.html daxilində marker tapılmadı: ${start} … ${end}`);
   }
-  const replacement = `${start}\n  ${innerContent}\n  ${end}`;
+  const replacement = innerContent
+    ? `${start}\n  ${innerContent}\n  ${end}`
+    : `${start}\n  ${end}`;
   return html.replace(re, () => replacement);
 }
 
@@ -303,33 +305,40 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** Verilmiş index.html-dən dist/index.html hazırlayır (şəkil ehtiyatları ilə). */
+/** HTTP shell-in surətindən offline dist hazırlayır (bütün fallback-lar daxil). */
 function buildDist(indexHtml) {
-  return replaceBlock(indexHtml, 'INLINE-IMAGES', buildInlineImages(true));
+  let offline = indexHtml;
+  offline = replaceBlock(offline, 'INLINE-STYLES', buildInlineStyles());
+  offline = replaceBlock(offline, 'INLINE-CATALOG', buildInlineCatalog());
+  offline = replaceBlock(offline, 'INLINE-APP', buildInlineApp());
+  offline = replaceBlock(offline, 'INLINE-IMAGES', buildInlineImages(true));
+  return offline;
 }
 
 const current = fs.readFileSync(INDEX_PATH, 'utf8');
 
-// HTTP-served index.html: şəkil ehtiyatları BURADA YOXDUR (əvəzinə dist-də).
+// HTTP shell: cacheable external assets only; no duplicate inline CSS/JS/catalog.
 let next = current;
 next = replaceBlock(next, 'FAVICON', buildFaviconTag());
-next = replaceBlock(next, 'INLINE-STYLES', buildInlineStyles());
-next = replaceBlock(next, 'INLINE-CATALOG', buildInlineCatalog());
+next = replaceBlock(next, 'INLINE-STYLES', '');
+next = replaceBlock(next, 'INLINE-CATALOG', '');
 next = replaceBlock(next, 'INLINE-IMAGES', '');
-next = replaceBlock(next, 'INLINE-APP', buildInlineApp());
+next = replaceBlock(next, 'INLINE-APP', '');
 
 // Məhsul şəkli budcə yoxlaması (xəbərdarlıq üçün).
 checkImageBudgets();
 
-const distCurrent = fs.existsSync(DIST_PATH) ? fs.readFileSync(DIST_PATH, 'utf8') : '';
+const distCurrent = fs.existsSync(DIST_PATH) ? fs.readFileSync(DIST_PATH, 'utf8') : null;
 const nextDist = buildDist(next);
 
 if (CHECK_ONLY) {
-  if (next !== current || nextDist !== distCurrent) {
-    console.error('index.html / dist/index.html ehtiyat blokları mənbə faylları ilə sinxron deyil. `npm run build` işə salın.');
+  if (next !== current || (distCurrent !== null && nextDist !== distCurrent)) {
+    console.error('index.html / mövcud dist/index.html ehtiyat blokları mənbə faylları ilə sinxron deyil. `npm run build` işə salın.');
     process.exit(1);
   }
-  console.log('✓ index.html və dist/index.html mənbə faylları ilə tam sinxrondur.');
+  console.log(distCurrent === null
+    ? '✓ index.html mənbə faylları ilə tam sinxrondur (dist hələ yaradılmayıb).'
+    : '✓ index.html və dist/index.html mənbə faylları ilə tam sinxrondur.');
 } else {
   if (next !== current) {
     fs.writeFileSync(INDEX_PATH, next, 'utf8');
