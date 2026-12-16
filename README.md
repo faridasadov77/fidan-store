@@ -7,19 +7,17 @@ Brauzer üçün nəzərdə tutulub, telefon, planşet və kompüterdə eyni raha
 
 ## Xüsusiyyətlər
 
-- **Kateqoriyalar** — 7 hazır bölmə (Geyim, Aksesuarlar, Ev və Mətbəx, Elektronika,
-  Gözəllik və Baxım, Uşaq, İdman və Hobbi); adları `data/catalog.js`-dən dəyişmək olar
-- **Kataloq** — məhsul kartları, kateqoriya filtri (çiplər), axtarış (Azərbaycan
-  hərfləri daxil), sıralama (yenilik, qiymət, əlifba)
+- **Kataloq** — məhsul kartları, axtarış (Azərbaycan hərfləri daxil),
+  sıralama (yenilik, qiymət, əlifba)
 - **Məhsul pəncərəsi** — şəkil qalereyası, endirim hesablanması, xüsusiyyətlər cədvəli,
   stok vəziyyəti, "Paylaş" və WhatsApp ilə sifariş düyməsi
-- **Boş vəziyyətlər** — kataloq boşdursa, kateqoriya boşdursa və ya axtarış nəticə
-  vermirsə, izahlı mesaj göstərilir
+- **Boş vəziyyətlər** — kataloq boşdursa və ya axtarış nəticə vermirsə,
+  izahlı mesaj göstərilir
 - **Mobil uyğun** — mobil naviqasiya zolağı, toxunuş üçün optimallaşdırılmış
   ölçülər, məhsul pəncərəsi telefonda alt vərəq (bottom sheet) kimi açılır
 - **Açıq / tünd mövzu** — sistem seçiminə uyğunlaşır, düymə ilə dəyişmək olar
 - **Sürətli və asılılıqsız** — saf HTML/CSS/JS, şriftlər lokal saxlanılır (internetsiz də açılır)
-- **Paylaşıla bilən linklər** — `?kateqoriya=ev&q=çay&sira=price-asc&mehsul=ketan-koynek`
+- **Paylaşıla bilən linklər** — `?q=çay&sira=price-asc&mehsul=ketan-koynek`
 - **Əlçatanlıq** — semantik struktur, klaviatura ilə idarə, `aria` atributları, `Esc` ilə bağlanma
 
 ## İşə salma
@@ -50,7 +48,6 @@ products: [
   {
     id: "ketan-koynek",                 // unikal ID (kiçik hərf, rəqəm, -)
     name: "Kətan köynək",
-    category: "geyim",                  // categories içindəki id
     price: 45.5,                        // ₼ ilə; qiymət yoxdursa → null ("Qiymət sorğu ilə")
     oldPrice: 65,                       // köhnə qiymət (endirim nişanı üçün) və ya null
     image: "assets/images/products/ketan-koynek.jpg",
@@ -93,13 +90,6 @@ Faylın yuxarı hissəsində hər sahə üçün izahlı nümunə var.
 | `banner` | Ana səhifədəki reklam zolağının başlığı və mətni |
 | `currency`, `locale` | Valyuta simvolu və ədəd formatı |
 
-### Kateqoriyaları dəyişmək
-
-`categories` massivində hər bölmənin `id`, `name`, `description` və `icon` (24×24 SVG)
-sahələri var. Yeni kateqoriya əlavə etmək və ya adını dəyişmək kifayətdir —
-kartlar, filtrlər və footer avtomatik yenilənir. Məhsulun `category` sahəsi
-müvafiq kateqoriyanın `id`-si ilə eyni olmalıdır.
-
 ## Layihə strukturu
 
 ```
@@ -110,7 +100,7 @@ assets/
   images/products/      Məhsul şəkilləri
   fonts/                Sora + Plus Jakarta Sans (OFL, lokal woff2)
   favicon.svg           Sayt ikonu
-data/catalog.js         BÜTÜN MƏLUMAT: mağaza, kateqoriyalar, məhsullar
+data/catalog.js         BÜTÜN MƏLUMAT: mağaza, məhsullar
 scripts/build.mjs      `index.html` (HTTP üçün, şəkilsiz) və `dist/index.html` (tək-fayl/offline, şəkil ehtiyatları ilə) hazırlayır; məhsul şəkli ölçü budcəsini yoxlayır
 scripts/serve.mjs       Sadə statik server (asılılıq tələb etmir)
 tests/run.mjs           Avtomatik testlər (jsdom)
@@ -123,7 +113,7 @@ npm install
 npm test
 ```
 
-Testlər real kataloq, boş kataloq və dolu nümunə kataloqla render, filtr, axtarış,
+Testlər real kataloq, boş kataloq və dolu nümunə kataloqla render, axtarış,
 sıralama, pəncərə, XSS təhlükəsizliyi, URL sinxronizasiyası və s.-ni yoxlayır.
 
 ## Qeydlər

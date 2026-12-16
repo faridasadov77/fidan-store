@@ -37,16 +37,9 @@
   );
   store.banner = Object.assign({ title: '', text: '' }, store.banner || {});
 
-  const categories = Array.isArray(catalog.categories) ? catalog.categories.filter(Boolean) : [];
   const products = Array.isArray(catalog.products) ? catalog.products.filter(Boolean) : [];
 
-  const categoryById = new Map();
-  categories.forEach((c) => {
-    if (c && c.id != null) categoryById.set(String(c.id), c);
-  });
-
   const state = {
-    category: 'all',
     query: '',
     sort: 'default',
   };
@@ -105,11 +98,6 @@
       .map((item) => (typeof item === 'string' ? item.trim() : item && item.src ? String(item.src).trim() : ''))
       .filter(Boolean)
       .filter((src) => !/^\s*(javascript|vbscript|data\s*:\s*(?!image\/))/i.test(src));
-  }
-
-  function categoryName(id) {
-    const c = categoryById.get(String(id));
-    return c && c.name ? String(c.name) : '';
   }
 
   function isInStock(p) {
@@ -252,69 +240,12 @@
   function renderStats() {
     const stats = {
       products: products.length,
-      categories: categories.length,
       inStock: products.filter(isInStock).length,
     };
     $$('[data-stat]').forEach((el) => {
       const key = el.getAttribute('data-stat');
       if (key in stats) animateNumber(el, stats[key]);
     });
-  }
-
-  /* ─────────── Kateqoriyalar ─────────── */
-  function countInCategory(id) {
-    return products.filter((p) => String(p.category) === String(id)).length;
-  }
-
-  function renderCategories() {
-    const grid = $('#categoryGrid');
-    if (!grid) return;
-    grid.innerHTML = categories
-      .map((c) => {
-        const id = esc(c.id);
-        const active = state.category === String(c.id);
-        const count = countInCategory(c.id);
-        return (
-          '<li>' +
-          '<button type="button" class="category-card' + (active ? ' is-active' : '') + '" data-category="' + id + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
-          '<span class="category-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (c.icon || '') + '</svg></span>' +
-          '<span class="category-name">' + esc(c.name || c.id) + '</span>' +
-          (c.description ? '<span class="category-desc">' + esc(c.description) + '</span>' : '') +
-          '<span class="category-count">' + formatNumber(count) + ' məhsul</span>' +
-          '</button>' +
-          '</li>'
-        );
-      })
-      .join('');
-
-    const footerList = $('#footerCategories');
-    if (footerList) {
-      const items = categories
-        .map((c) => '<li><button type="button" class="link-btn" data-category-link="' + esc(c.id) + '">' + esc(c.name || c.id) + '</button></li>')
-        .join('');
-      footerList.innerHTML = items || '<li><span>Tezliklə…</span></li>';
-    }
-  }
-
-  function renderChips() {
-    const row = $('#filterChips');
-    if (!row) return;
-    const allActive = state.category === 'all';
-    let html =
-      '<button type="button" class="chip" data-chip="all" aria-pressed="' + (allActive ? 'true' : 'false') + '">' +
-      'Hamısı <span class="chip-count">' + formatNumber(products.length) + '</span>' +
-      '</button>';
-    html += categories
-      .map((c) => {
-        const active = state.category === String(c.id);
-        return (
-          '<button type="button" class="chip" data-chip="' + esc(c.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
-          esc(c.name || c.id) + ' <span class="chip-count">' + formatNumber(countInCategory(c.id)) + '</span>' +
-          '</button>'
-        );
-      })
-      .join('');
-    row.innerHTML = html;
   }
 
   /* ─────────── Süzgəc və sıralama ─────────── */
@@ -325,7 +256,6 @@
       productName(p, index),
       p.short,
       p.description,
-      categoryName(p.category),
       p.badge,
       ...(Array.isArray(p.specs) ? p.specs.map((s) => (s ? s.label + ' ' + s.value : '')) : []),
     ]
@@ -338,10 +268,7 @@
   function getVisibleProducts() {
     let list = products
       .map((p, index) => ({ p, index }))
-      .filter(({ p, index }) => {
-        if (state.category !== 'all' && String(p.category) !== state.category) return false;
-        return matchesQuery(p, index);
-      });
+      .filter(({ p, index }) => matchesQuery(p, index));
 
     const sort = state.sort;
     if (sort === 'name') {
@@ -392,7 +319,6 @@
   function cardHtml(p, index) {
     const name = productName(p, index);
     const images = productImages(p);
-    const catName = categoryName(p.category);
     const media =
       images.length > 0
         ? '<img src="' + esc(images[0]) + '" alt="' + esc(name) + '" loading="lazy" decoding="async" data-product-img="' + esc(p.id || '') + '" data-img-owner="' + esc(name) + '">'
@@ -405,7 +331,6 @@
       media +
       '</div>' +
       '<div class="card-body">' +
-      (catName ? '<span class="card-cat">' + esc(catName) + '</span>' : '') +
       '<h3 class="card-title"><button type="button" class="card-link" data-open-product="' + esc(p.id || '') + '">' + esc(name) + '</button></h3>' +
       priceRowHtml(p) +
       '</div>' +
@@ -452,10 +377,6 @@
       return;
     }
     const parts = [];
-    if (state.category !== 'all') {
-      const c = categoryById.get(state.category);
-      parts.push(c && c.name ? c.name : state.category);
-    }
     if (state.query.trim()) parts.push('“' + state.query.trim() + '” axtarışı');
     const prefix = parts.length ? parts.join(' · ') + ' — ' : '';
     el.textContent = prefix + formatNumber(list.length) + ' məhsul';
@@ -471,12 +392,6 @@
       if (title) title.textContent = 'Kataloq hələ boşdur';
       if (text) text.textContent = 'Tezliklə yeni məhsullar burada görünəcək. İlk olaraq görmək üçün bir az sonra yenidən yoxlayın.';
       if (resetBtn) resetBtn.hidden = true;
-    } else if (state.category !== 'all' && !state.query.trim()) {
-      const c = categoryById.get(state.category);
-      const cname = c && c.name ? c.name : 'Bu';
-      if (title) title.textContent = 'Bu bölmə hələ boşdur';
-      if (text) text.textContent = '“' + cname + '” kateqoriyasına hələ məhsul əlavə olunmayıb. Digər bölmələrə baxa və ya bütün kataloqa qayıda bilərsiniz.';
-      if (resetBtn) resetBtn.hidden = false;
     } else {
       if (title) title.textContent = 'Heç nə tapılmadı';
       if (text) text.textContent = 'Axtarışınıza uyğun məhsul yoxdur. Fərqli söz yazın və ya süzgəcləri sıfırlayın.';
@@ -521,16 +436,7 @@
     bindImageFallbacks(row);
   }
 
-  function renderCategoryState() {
-    $$('#categoryGrid [data-category]').forEach((btn) => {
-      const active = btn.getAttribute('data-category') === state.category;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    $$('#filterChips [data-chip]').forEach((btn) => {
-      const active = btn.getAttribute('data-chip') === state.category;
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+  function syncSearchClear() {
     const clearBtn = $('#searchClear');
     if (clearBtn) clearBtn.hidden = state.query === '';
   }
@@ -538,7 +444,6 @@
   /* ─────────── URL sinxronizasiyası ─────────── */
   function buildUrl(extra) {
     const params = new URLSearchParams();
-    if (state.category !== 'all') params.set('kateqoriya', state.category);
     if (state.query.trim()) params.set('q', state.query.trim());
     if (state.sort !== 'default') params.set('sira', state.sort);
     if (extra && extra.product) params.set('mehsul', extra.product);
@@ -565,12 +470,10 @@
     } catch (_) {
       return {};
     }
-    const cat = params.get('kateqoriya');
     const q = params.get('q') || '';
     const sort = params.get('sira') || 'default';
     const product = params.get('mehsul') || '';
     const validSorts = ['default', 'new', 'price-asc', 'price-desc', 'name'];
-    state.category = cat && categoryById.has(cat) ? cat : 'all';
     state.query = q;
     state.sort = validSorts.includes(sort) ? sort : 'default';
     const searchInput = $('#searchInput');
@@ -581,28 +484,14 @@
   }
 
   /* ─────────── Filtr əməliyyatları ─────────── */
-  function setCategory(id, opts) {
-    state.category = categoryById.has(id) ? id : 'all';
-    renderCategoryState();
-    renderProducts();
-    syncUrl();
-    if (opts && opts.scroll) {
-      const target = $('#catalog');
-      if (target && target.scrollIntoView) {
-        target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-      }
-    }
-  }
-
   function resetFilters() {
-    state.category = 'all';
     state.query = '';
     state.sort = 'default';
     const searchInput = $('#searchInput');
     if (searchInput) searchInput.value = '';
     const sortSelect = $('#sortSelect');
     if (sortSelect) sortSelect.value = 'default';
-    renderCategoryState();
+    syncSearchClear();
     renderProducts();
     syncUrl();
   }
@@ -663,8 +552,6 @@
   function detailHtml(p, index) {
     const name = productName(p, index);
     const images = productImages(p);
-    const catName = categoryName(p.category);
-    const cat = categoryById.get(String(p.category));
     const inStock = isInStock(p);
     const pct = discountPercent(p);
 
@@ -726,7 +613,6 @@
       thumbs +
       '</div>' +
       '<div class="detail-info">' +
-      (catName ? '<span class="card-cat">' + esc(catName) + '</span>' : '') +
       '<h2 class="detail-title" id="dialogTitle">' + esc(name) + '</h2>' +
       prices +
       '<span class="detail-stock' + (inStock ? '' : ' is-out') + '">' + (inStock ? 'Stokda var' : 'Stokda yoxdur') + '</span>' +
@@ -738,7 +624,6 @@
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg>' +
       'Paylaş</button>' +
       '</div>' +
-      (cat && cat.description ? '<p class="detail-note">Kateqoriya: ' + esc(cat.name || '') + ' — ' + esc(cat.description) + '</p>' : '') +
       '</div>' +
       '</div>'
     );
@@ -871,7 +756,7 @@
     // Brauzerin Back/Forward düymələri URL-dəki kataloq vəziyyətini bərpa edir.
     window.addEventListener('popstate', () => {
       const urlState = readUrl();
-      renderCategoryState();
+      syncSearchClear();
       renderProducts();
       const body = $('#dialogBody');
       const currentProduct = body && body.dataset.productId;
@@ -902,7 +787,7 @@
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
           state.query = searchInput.value;
-          renderCategoryState();
+          syncSearchClear();
           renderProducts();
           syncUrl();
         }, 110);
@@ -912,7 +797,7 @@
           e.preventDefault();
           clearTimeout(searchTimer);
           state.query = searchInput.value;
-          renderCategoryState();
+          syncSearchClear();
           renderProducts();
           syncUrl();
           const target = $('#catalog');
@@ -929,7 +814,7 @@
           searchInput.focus();
         }
         state.query = '';
-        renderCategoryState();
+        syncSearchClear();
         renderProducts();
         syncUrl();
       });
@@ -942,39 +827,6 @@
         state.sort = sortSelect.value;
         renderProducts();
         syncUrl();
-      });
-    }
-
-    // Kateqoriya kartları (delegasiya)
-    const catGrid = $('#categoryGrid');
-    if (catGrid) {
-      catGrid.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-category]');
-        if (!btn) return;
-        const id = btn.getAttribute('data-category');
-        // Eyni aktiv kateqoriyaya yenidən toxunmaq → bütün kataloq
-        setCategory(state.category === id ? 'all' : id, { scroll: true });
-      });
-    }
-
-    // Filtr çipləri
-    const chipRow = $('#filterChips');
-    if (chipRow) {
-      chipRow.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-chip]');
-        if (!btn) return;
-        const id = btn.getAttribute('data-chip');
-        setCategory(id === 'all' ? 'all' : id);
-      });
-    }
-
-    // Footer kateqoriya linkləri
-    const footerCats = $('#footerCategories');
-    if (footerCats) {
-      footerCats.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-category-link]');
-        if (!btn) return;
-        setCategory(btn.getAttribute('data-category-link'), { scroll: true });
       });
     }
 
@@ -1090,9 +942,7 @@
     initTheme();
     renderStoreInfo();
     renderStats();
-    renderCategories();
-    renderChips();
-    renderCategoryState();
+    syncSearchClear();
     renderFeatured();
     renderProducts();
     bindEvents();
@@ -1117,13 +967,10 @@
     getVisibleProducts,
     openProduct,
     closeDialog,
-    setCategory,
     resetFilters,
     refresh() {
       renderStats();
-      renderCategories();
-      renderChips();
-      renderCategoryState();
+      syncSearchClear();
       renderFeatured();
       renderProducts();
     },

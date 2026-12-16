@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#11130f" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Fidan Store — müxtəlif məhsullar kataloqu. Geyim, aksesuar, ev, elektronika və daha çoxu bir ünvanda.">
+  <meta name="description" content="Fidan Store — müxtəlif məhsullar kataloqu. Bir ünvanda müxtəlif çeşid: geyim, aksesuar, ev və elektronika.">
   <meta property="og:title" content="Fidan Store — Məhsul kataloqu">
   <meta property="og:description" content="Müxtəlif məhsullar, bir ünvanda. Kataloqda gəzin və bəyəndiyinizi seçin.">
   <meta property="og:type" content="website">
@@ -42,7 +42,6 @@
       </a>
 
       <nav class="main-nav" aria-label="Əsas naviqasiya">
-        <a href="#categories">Kateqoriyalar</a>
         <a href="#catalog">Kataloq</a>
         <a href="#about">Haqqımızda</a>
         <a href="#contact">Əlaqə</a>
@@ -63,7 +62,6 @@
 
     <!-- Mobil ekranlar üçün naviqasiya zolağı (960px-dən aşağıda görünür) -->
     <nav class="mobile-nav" aria-label="Mobil naviqasiya">
-      <a href="#categories">Kateqoriyalar</a>
       <a href="#catalog">Kataloq</a>
       <a href="#about">Haqqımızda</a>
       <a href="#contact">Əlaqə</a>
@@ -85,11 +83,9 @@
               Kataloqa bax
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            <a class="btn btn-ghost" href="#categories">Kateqoriyalar</a>
           </div>
           <dl class="hero-stats" aria-label="Kataloq statistikası">
             <div><dt>Məhsul</dt><dd data-stat="products">0</dd></div>
-            <div><dt>Kateqoriya</dt><dd data-stat="categories">7</dd></div>
             <div><dt>Stokda</dt><dd data-stat="inStock">0</dd></div>
           </dl>
         </div>
@@ -118,22 +114,6 @@
         </div>
         <a class="btn btn-light" href="#catalog">Kataloqa keç</a>
         <span class="banner-deco" aria-hidden="true"></span>
-      </div>
-    </section>
-
-    <!-- ═══════════ KATEQORİYALAR ═══════════ -->
-    <section class="section" id="categories" aria-labelledby="categoriesTitle">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="section-kicker">Nə axtarırsınız?</p>
-            <h2 id="categoriesTitle">Kateqoriyalar</h2>
-          </div>
-          <p class="section-note">Kateqoriyaya toxunun — kataloq həmin bölməyə süzüləcək.</p>
-        </div>
-        <ul class="category-grid" id="categoryGrid" role="list">
-          <!-- JS tərəfindən doldurulur -->
-        </ul>
       </div>
     </section>
 
@@ -182,10 +162,6 @@
             </select>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </label>
-        </div>
-
-        <div class="chip-row" id="filterChips" role="group" aria-label="Kateqoriya üzrə süzgəc">
-          <!-- JS tərəfindən doldurulur -->
         </div>
 
         <div class="product-grid" id="productGrid" role="list">
@@ -278,18 +254,10 @@
       <nav class="footer-col" aria-label="Kataloq bölmələri">
         <h3>Bölmələr</h3>
         <ul role="list">
-          <li><a href="#categories">Kateqoriyalar</a></li>
           <li><a href="#catalog">Kataloq</a></li>
           <li><a href="#about">Haqqımızda</a></li>
         </ul>
       </nav>
-
-      <div class="footer-col">
-        <h3>Kateqoriyalar</h3>
-        <ul role="list" id="footerCategories">
-          <!-- JS tərəfindən doldurulur -->
-        </ul>
-      </div>
 
       <div class="footer-col" id="contactInfo">
         <h3>Əlaqə</h3>

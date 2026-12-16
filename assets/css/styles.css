@@ -630,74 +630,6 @@ a { color: inherit; text-decoration: none; }
 .link-more svg { transition: transform .18s var(--ease); }
 .link-more:hover svg { transform: translateX(3px); }
 
-/* ─────────── Kateqoriyalar ─────────── */
-.category-grid {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: clamp(10px, 1.6vw, 16px);
-}
-.category-card {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 18px 16px 16px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--line);
-  background: var(--surface);
-  text-align: left;
-  color: var(--ink);
-  transition: transform .2s var(--ease), border-color .2s, box-shadow .2s, background-color .2s;
-  -webkit-tap-highlight-color: transparent;
-}
-.category-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
-}
-.category-card.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.category-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 10px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  transition: background-color .2s, color .2s, transform .25s var(--ease);
-}
-.category-card:hover .category-icon,
-.category-card.is-active .category-icon {
-  background: var(--accent);
-  color: var(--on-accent);
-  transform: rotate(-6deg);
-}
-.category-icon svg { width: 24px; height: 24px; }
-.category-name { font-weight: 700; font-size: .97rem; line-height: 1.25; }
-.category-desc { font-size: .8rem; color: var(--ink-3); line-height: 1.35; }
-.category-count {
-  margin-top: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: .74rem;
-  font-weight: 700;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.category-card.is-active .category-count { background: var(--surface); color: var(--accent); }
-
 /* ─────────── Kataloq alətləri ─────────── */
 .catalog-toolbar {
   display: flex;
@@ -783,53 +715,6 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none;
   color: var(--ink-3);
 }
-
-/* Filtr çipləri */
-.chip-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-  padding: 2px 2px 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-}
-.chip-row::-webkit-scrollbar { display: none; }
-.chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: .875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  scroll-snap-align: start;
-  transition: background-color .18s, color .18s, border-color .18s;
-  -webkit-tap-highlight-color: transparent;
-}
-.chip:hover { border-color: var(--accent); color: var(--accent); }
-.chip[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.chip-count {
-  font-size: .74rem;
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.chip[aria-pressed='true'] .chip-count { background: color-mix(in srgb, var(--bg) 22%, transparent); color: inherit; }
 
 /* ─────────── Məhsul kartları ─────────── */
 .product-grid {
@@ -955,13 +840,6 @@ a { color: inherit; text-decoration: none; }
   gap: 5px;
   flex: 1;
   padding: 13px 14px 15px;
-}
-.card-cat {
-  font-size: .72rem;
-  font-weight: 800;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: var(--accent);
 }
 .card-title {
   font-family: var(--font-body);
@@ -1133,13 +1011,6 @@ a { color: inherit; text-decoration: none; }
 .contact-list svg { flex: none; margin-top: 3px; opacity: .75; }
 .contact-list li[hidden] { display: none; }
 .contact-empty { color: rgba(223, 233, 226, .74) !important; font-size: .9rem !important; }
-.footer-col button.link-btn {
-  all: unset;
-  cursor: pointer;
-  color: rgba(223, 233, 226, .88);
-  font-size: .94rem;
-}
-.footer-col button.link-btn:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
 
 .footer-bottom {
   display: flex;
@@ -1286,7 +1157,6 @@ a { color: inherit; text-decoration: none; }
   flex-direction: column;
   gap: 12px;
 }
-.detail-info .card-cat { font-size: .76rem; }
 .detail-title {
   font-size: clamp(1.45rem, 2.8vw, 2rem);
   font-weight: 700;
@@ -1371,10 +1241,6 @@ a { color: inherit; text-decoration: none; }
   margin-top: 8px;
 }
 .detail-actions .btn { flex: 1 1 180px; }
-.detail-note {
-  font-size: .82rem;
-  color: var(--ink-3);
-}
 
 /* ─────────── Toast ─────────── */
 .toast {
@@ -1478,10 +1344,6 @@ a { color: inherit; text-decoration: none; }
   .hero-actions .btn { flex: 1 1 auto; }
   .hero-stats { justify-content: space-between; gap: 12px; }
 
-  .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .category-card { padding: 14px 13px 13px; }
-  .category-icon { width: 42px; height: 42px; margin-bottom: 8px; }
-
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .card-body { padding: 11px 11px 13px; }
   .card-title { font-size: .93rem; }
@@ -1516,17 +1378,13 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 360px) {
   .product-grid { grid-template-columns: 1fr; }
-  .category-grid { grid-template-columns: 1fr; }
 }
 
 /* Toxunuş cihazlarında hover effektləri tətbiq olunmasın */
 @media (hover: none) {
   .product-card:hover,
-  .category-card:hover,
   .feature-card:hover { transform: none; box-shadow: none; }
   .product-card:hover .card-media img { transform: none; }
-  .category-card:hover .category-icon { background: var(--accent-soft); color: var(--accent); transform: none; }
-  .category-card.is-active .category-icon { background: var(--accent); color: var(--on-accent); }
 }
 
 /* Hərəkət azaldılması */
@@ -1541,7 +1399,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Çap */
 @media print {
-  .site-header, .hero-art, .banner-wrap, .catalog-toolbar, .chip-row, .site-footer, .toast { display: none !important; }
+  .site-header, .hero-art, .banner-wrap, .catalog-toolbar, .site-footer, .toast { display: none !important; }
   body { background: #fff; color: #000; }
   .product-grid { display: block; }
   .product-card { break-inside: avoid; margin-bottom: 12px; }
