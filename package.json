@@ -8,7 +8,7 @@
     "check:build": "node scripts/build.mjs --check",
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
-    "test": "node tests/run.mjs"
+    "test": "node scripts/build.mjs && node tests/run.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",

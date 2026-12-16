@@ -17,6 +17,14 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// Tək-fayl/offline artifact — şəkil ehtiyatları yalnız burada olur (served index.html-də yox).
+const standalonePath = path.join(ROOT, 'dist', 'index.html');
+let standaloneHtml;
+try {
+  standaloneHtml = fs.readFileSync(standalonePath, 'utf8');
+} catch {
+  standaloneHtml = null;
+}
 const appSrc = fs.readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8');
 const catalogPath = require.resolve(path.join(ROOT, 'data/catalog.js'));
 
@@ -634,8 +642,24 @@ await test('Footer kateqoriya linkləri filtri tətbiq edir', async () => {
 });
 
 /* ─────────── 6. Tək-fayl (standalone) rejim ─────────── */
-await test('Tək-fayl index.html xarici fayllar olmadan tam render olunur', async () => {
-  const dom = new JSDOM(html, {
+await test('HTTP index.html məhsul şəklinin base64 ehtiyatını daşımır (lazy-load qorunur)', async () => {
+  // Served faylın həcmini şişirdən base64 şəkil ehtiyatı burada olmamalıdır.
+  assert.ok(standaloneHtml, 'dist/index.html mövcud olmalıdır (npm run build ilə yaradılır)');
+  if (html.includes('FIDAN_IMAGE_FALLBACKS = {')) {
+    throw new Error('Served index.html base64 şəkil ehtiyatı daşıyır — performans problemi qalır');
+  }
+  assert.doesNotMatch(html, /data:image\/[a-z]+;base64,/);
+  assert.ok(/<!-- FIDAN:INLINE-IMAGES:START -->[\s\S]*?<!-- FIDAN:INLINE-IMAGES:END -->/.test(html), 'INLINE-IMAGES bloku boş olaraq mövcud olmalıdır');
+  // Kart şəkli lazy-load ilə xarici fayldan gəlir
+  const { document } = await boot();
+  const img = document.querySelector('#productGrid [data-product-id="kodak-pixpro-fz55"] img');
+  assert.equal(img.getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
+  assert.equal(img.getAttribute('loading'), 'lazy');
+});
+
+await test('Tək-fayl dist/index.html xarici fayllar olmadan tam render olunur', async () => {
+  assert.ok(standaloneHtml, 'dist/index.html mövcud olmalıdır (npm run build ilə yaradılır)');
+  const dom = new JSDOM(standaloneHtml, {
     url: 'http://offline.invalid/index.html',
     runScripts: 'dangerously',
     pretendToBeVisual: true,
