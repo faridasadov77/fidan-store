@@ -577,15 +577,14 @@ await test('Mobil naviqasiya linkləri mövcuddur və bölmələrə yönləndiri
 });
 
 /* ─────────── 6. Tək-fayl (standalone) rejim ─────────── */
-await test('HTTP index.html məhsul şəklinin base64 ehtiyatını daşımır (lazy-load qorunur)', async () => {
-  // Served faylın həcmini şişirdən base64 şəkil ehtiyatı burada olmamalıdır.
-  assert.ok(standaloneHtml, 'dist/index.html mövcud olmalıdır (npm run build ilə yaradılır)');
-  if (html.includes('FIDAN_IMAGE_FALLBACKS = {')) {
-    throw new Error('Served index.html base64 şəkil ehtiyatı daşıyır — performans problemi qalır');
-  }
-  assert.doesNotMatch(html, /data:image\/[a-z]+;base64,/);
-  assert.ok(/<!-- FIDAN:INLINE-IMAGES:START -->[\s\S]*?<!-- FIDAN:INLINE-IMAGES:END -->/.test(html), 'INLINE-IMAGES bloku boş olaraq mövcud olmalıdır');
-  // Kart şəkli lazy-load ilə xarici fayldan gəlir
+await test('index.html tam müstəqildir: şəkil ehtiyatları daxildədir, kart şəkli lazy-load ilə xarici fayldan gəlir', async () => {
+  // index.html təkbaşına açıldıqda (file://, endirilmiş fayl) da düzgün görünməlidir:
+  // bütün ehtiyatlar (CSS, JS, kataloq, şəkil data-URI-ləri) daxilə yerləşdirilir.
+  assert.ok(html.includes('FIDAN_IMAGE_FALLBACKS = {'), 'index.html şəkil ehtiyatı daşımalıdır');
+  assert.match(html, /data:image\/[a-z0-9.+-]+;base64,/i);
+  assert.ok(/<!-- FIDAN:INLINE-IMAGES:START -->[\s\S]*?<!-- FIDAN:INLINE-IMAGES:END -->/.test(html), 'INLINE-IMAGES bloku mövcud olmalıdır');
+  // Kart şəkli yenə də lazy-load ilə xarici fayldan gəlir; data-URI yalnız
+  // xarici fayl əlçatmaz olduqda (error) ehtiyat kimi istifadə olunur.
   const { document } = await boot();
   const sample = require(catalogPath).products.find((p) => p.image);
   const sampleSrc = typeof sample.image === 'string' ? sample.image : Array.isArray(sample.image) ? sample.image[0] : sample.image.src;
@@ -653,17 +652,59 @@ await test('Tək-fayl dist/index.html xarici fayllar olmadan tam render olunur',
   assert.ok(sampleCard.querySelector('.ph'));
 });
 
-await test('HTTP index yalnız xarici cache edilə bilən app, kataloq və CSS fayllarından istifadə edir', () => {
+await test('index.html xarici faylları və inline ehtiyatları birlikdə daşıyır (həm HTTP, həm təkbaşına açılır)', () => {
+  // Xarici teqlər HTTP-də cache üçün saxlanılır...
   assert.match(html, /<link rel="stylesheet" href="assets\/css\/styles\.css"/);
   assert.match(html, /<script src="data\/catalog\.js"><\/script>/);
   assert.match(html, /<script src="assets\/js\/app\.js"><\/script>/);
+  // ...və inline ehtiyatlar fayl təkbaşına açıldıqda işləyir.
   for (const marker of ['INLINE-STYLES', 'INLINE-CATALOG', 'INLINE-APP']) {
     const block = new RegExp(`<!-- FIDAN:${marker}:START -->([\\s\\S]*?)<!-- FIDAN:${marker}:END -->`);
     assert.match(html, block);
-    assert.equal(html.match(block)[1].trim(), '', `${marker} HTTP fallback bloku boş olmalıdır`);
+    assert.notEqual(html.match(block)[1].trim(), '', `${marker} fallback bloku dolu olmalıdır`);
   }
-  assert.doesNotMatch(html, /fidan-inline-styles|fidan-inline-catalog|fidan-inline-app/);
-  assert.ok(Buffer.byteLength(html) < 40 * 1024, 'HTTP HTML shell kiçik qalmalıdır');
+  assert.match(html, /fidan-inline-styles/);
+  assert.match(html, /fidan-inline-catalog/);
+  assert.match(html, /fidan-inline-app/);
+});
+
+await test('index.html təkbaşına (xarici fayllar olmadan) tam render olunur', async () => {
+  const dom = new JSDOM(html, {
+    url: 'http://offline.invalid/index.html',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  const { document } = window;
+  if (document.readyState !== 'complete') {
+    await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+  }
+  await flush();
+
+  // Inline CSS + şriftlər yerində olmalıdır
+  const inlineStyles = document.getElementById('fidan-inline-styles');
+  assert.ok(inlineStyles, 'Inline stil bloku olmalıdır');
+  assert.match(inlineStyles.textContent, /data:font\/woff2;base64,/);
+  assert.doesNotMatch(inlineStyles.textContent, /\.\.\/fonts\//);
+
+  // Kataloq və UI tam qurulur
+  const catalog = window.FIDAN_CATALOG;
+  assert.ok(catalog && Array.isArray(catalog.products));
+  assert.ok(window.FidanApp);
+  assert.equal(document.querySelector('.brand-name').textContent.trim(), catalog.store.name);
+  const sample = catalog.products.find((p) => p.image);
+  assert.ok(sample, 'Şəkilli məhsul olmalıdır');
+  const sampleSrc = typeof sample.image === 'string' ? sample.image : Array.isArray(sample.image) ? sample.image[0] : sample.image.src;
+  const sampleCard = document.querySelector(`#productGrid [data-product-id="${sample.id}"]`);
+  assert.ok(sampleCard, 'Məhsul kartı göstərilməlidir');
+  const sampleImage = sampleCard.querySelector('img');
+  assert.equal(sampleImage.getAttribute('src'), sampleSrc);
+
+  // Xarici şəkil 404 versə, data-URI ehtiyatı işə düşür
+  const inlineImage = window.FIDAN_IMAGE_FALLBACKS[sampleSrc];
+  assert.match(inlineImage, /^data:image\/[a-z0-9.+-]+;base64,/i);
+  sampleImage.dispatchEvent(new window.Event('error', { bubbles: false }));
+  assert.equal(sampleImage.getAttribute('src'), inlineImage);
 });
 
 await test('Brauzerin Back düyməsi dialogu bağlayır və əvvəlki vəziyyəti bərpa edir', async () => {

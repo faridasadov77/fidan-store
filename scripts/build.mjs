@@ -7,19 +7,21 @@
  *   - assets/css/styles.css (+ lokal .woff2 şriftləri base64) → <style id="fidan-inline-styles">
  *   - data/catalog.js → window.FIDAN_CATALOG yoxdursa işləyən ehtiyat <script>
  *   - assets/js/app.js → window.FidanApp yoxdursa işləyən ehtiyat <script>
+ *   - lokal məhsul şəkilləri → window.FIDAN_IMAGE_FALLBACKS (data-URI ehtiyat nüsxələri)
  *
- * İKİ NÖV ÇIXIŞ HAZIRLAYIR:
- *   1) index.html (HTTP ilə verilən əsas səhifə)
- *        - Xarici assets/* və data/catalog.js istifadə olunur; məhsul şəkilləri
- *          loading="lazy" ilə xarici fayllardan yüklənir.
- *        - Məhsul şəkillərinin base64 ehtiyatı BURAYA YAZILMIR (həcmi şişirtməmək və
- *          lazy-load-u pozmamaq üçün). Şəkil yolu əlçatmaz olsa, sadəcə yer tutucu göstərilir.
- *   2) dist/index.html (tək-fayl / offline rejim)
- *        - Üstəlik bütün lokal məhsul şəkillərinin data-URI ehtiyatını daşıyır, beləliklə
- *          fayl təkbaşına (file://, Android content://, oflayn) da tam işləyir.
+ * ÇIXIŞ:
+ *   index.html (əsas səhifə) — TAM MÜSTƏQİL (standalone) fayldır:
+ *        - Xarici assets/* və data/catalog.js teqləri saxlanılır (HTTP-də
+ *          cache-dən yüklənir, məhsul şəkilləri loading="lazy" ilə gəlir).
+ *        - Üstəlik bütün ehtiyatlar (CSS+şriftlər, kataloq, app, şəkil
+ *          data-URI-ləri) faylın daxilinə yerləşdirilir — beləliklə fayl
+ *          təkbaşına açıldıqda (file://, endirilmiş fayl, Android
+ *          content://, oflayn) da düzgün görünür. Xarici fayl əlçatmaz
+ *          olduqda inline nüsxə avtomatik işə düşür.
+ *   dist/index.html — index.html-in eyni standalone nüsxəsi (uyğunluq üçün).
  *
  * Məhsul şəkli budcəsi:
- *   - Böyük və ya ölçülü şəkillər base64 ilə kodlananda index.html-i (və dist-i) şişirdir.
+ *   - Böyük və ya ölçülü şəkillər base64 ilə kodlananda index.html-i şişirdir.
  *     Bu səbəbdən build zamanı hər məhsul şəkli üçün ölçü/bayt budcəsi yoxlanır və
  *     aşılıbsa XƏBƏRDARLIQ verilir (--strict ilə xəta kimi dayandırıla bilər).
  *
@@ -305,31 +307,23 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** HTTP shell-in surətindən offline dist hazırlayır (bütün fallback-lar daxil). */
-function buildDist(indexHtml) {
-  let offline = indexHtml;
-  offline = replaceBlock(offline, 'INLINE-STYLES', buildInlineStyles());
-  offline = replaceBlock(offline, 'INLINE-CATALOG', buildInlineCatalog());
-  offline = replaceBlock(offline, 'INLINE-APP', buildInlineApp());
-  offline = replaceBlock(offline, 'INLINE-IMAGES', buildInlineImages(true));
-  return offline;
-}
-
 const current = fs.readFileSync(INDEX_PATH, 'utf8');
 
-// HTTP shell: cacheable external assets only; no duplicate inline CSS/JS/catalog.
+// index.html — tam müstəqil (standalone) fayl: xarici assets teqləri saxlanılır
+// (HTTP-də cache üçün), bütün ehtiyatlar isə daxilə yerləşdirilir. Beləliklə
+// fayl təkbaşına açıldıqda (file://, endirilmiş fayl, oflayn) da düzgün görünür.
 let next = current;
 next = replaceBlock(next, 'FAVICON', buildFaviconTag());
-next = replaceBlock(next, 'INLINE-STYLES', '');
-next = replaceBlock(next, 'INLINE-CATALOG', '');
-next = replaceBlock(next, 'INLINE-IMAGES', '');
-next = replaceBlock(next, 'INLINE-APP', '');
+next = replaceBlock(next, 'INLINE-STYLES', buildInlineStyles());
+next = replaceBlock(next, 'INLINE-CATALOG', buildInlineCatalog());
+next = replaceBlock(next, 'INLINE-IMAGES', buildInlineImages(true));
+next = replaceBlock(next, 'INLINE-APP', buildInlineApp());
 
 // Məhsul şəkli budcə yoxlaması (xəbərdarlıq üçün).
 checkImageBudgets();
 
 const distCurrent = fs.existsSync(DIST_PATH) ? fs.readFileSync(DIST_PATH, 'utf8') : null;
-const nextDist = buildDist(next);
+const nextDist = next; // dist/index.html — eyni standalone faylın nüsxəsi
 
 if (CHECK_ONLY) {
   if (next !== current || (distCurrent !== null && nextDist !== distCurrent)) {
@@ -349,6 +343,6 @@ if (CHECK_ONLY) {
   }
   const idxKb = (Buffer.byteLength(next, 'utf8') / 1024).toFixed(1);
   const distKb = (Buffer.byteLength(nextDist, 'utf8') / 1024).toFixed(1);
-  console.log(`✓ index.html yeniləndi (${idxKb} KB — şəkil base64-siz, HTTP üçün).`);
-  console.log(`✓ dist/index.html yaradıldı (${distKb} KB — tək-fayl/offline rejim, şəkil ehtiyatları ilə).`);
+  console.log(`✓ index.html yeniləndi (${idxKb} KB — tam müstəqil: CSS, şriftlər, JS, kataloq və şəkil ehtiyatları daxildə).`);
+  console.log(`✓ dist/index.html yaradıldı (${distKb} KB — index.html-in eyni nüsxəsi).`);
 }
