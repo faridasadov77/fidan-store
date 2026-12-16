@@ -547,10 +547,14 @@
     return base + (extra && extra.hash != null ? extra.hash : location.hash || '');
   }
 
-  function syncUrl(extra) {
-    if (typeof history === 'undefined' || !history.replaceState) return;
+  function syncUrl(extra, replace) {
+    if (typeof history === 'undefined') return;
     try {
-      history.replaceState(null, '', buildUrl(extra));
+      if (replace) {
+        if (history.replaceState) history.replaceState(null, '', buildUrl(extra));
+      } else if (history.pushState) {
+        history.pushState(null, '', buildUrl(extra));
+      }
     } catch (_) { /* fayl:// protokolu və s. */ }
   }
 
@@ -645,7 +649,7 @@
       body.innerHTML = '';
       delete body.dataset.productId;
     }
-    syncUrl();
+    syncUrl(null, true);
     if (restoreFocus && lastFocused && typeof lastFocused.focus === 'function') {
       try { lastFocused.focus({ preventScroll: true }); } catch (_) { lastFocused.focus(); }
     }
@@ -750,7 +754,7 @@
     body.dataset.productId = String(p.id != null ? p.id : '');
     activeGallery = { images: productImages(p), index: 0, name: productName(p, index) };
     bindImageFallbacks(body);
-    syncUrl({ product: String(p.id) });
+    if (!opts || opts.history !== false) syncUrl({ product: String(p.id) });
     openDialog();
     if (!opts || opts.focusClose !== false) {
       const closeBtn = $('#dialogClose');
@@ -864,6 +868,23 @@
 
   /* ─────────── Hadisələr ─────────── */
   function bindEvents() {
+    // Brauzerin Back/Forward düymələri URL-dəki kataloq vəziyyətini bərpa edir.
+    window.addEventListener('popstate', () => {
+      const urlState = readUrl();
+      renderCategoryState();
+      renderProducts();
+      const body = $('#dialogBody');
+      const currentProduct = body && body.dataset.productId;
+      if (urlState.product) {
+        if (currentProduct !== urlState.product) {
+          openProduct(urlState.product, { history: false, focusClose: false, keepFocus: true });
+        }
+      } else {
+        const dialog = dialogEl();
+        if (dialog && (dialog.open || dialog.hasAttribute('open'))) closeDialog();
+      }
+    });
+
     // Mövzu
     const themeBtn = $('#themeToggle');
     if (themeBtn) {
@@ -1077,7 +1098,7 @@
     bindEvents();
 
     if (urlState.product) {
-      openProduct(urlState.product);
+      openProduct(urlState.product, { history: false });
     }
   }
 

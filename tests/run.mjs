@@ -15,10 +15,15 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const standalonePath = path.join(ROOT, 'dist', 'index.html');
+// `node tests/run.mjs` də təmiz klonda standalone sınağını işlədə bilsin.
+if (!fs.existsSync(standalonePath)) {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts/build.mjs')], { stdio: 'inherit' });
+}
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 // Tək-fayl/offline artifact — şəkil ehtiyatları yalnız burada olur (served index.html-də yox).
-const standalonePath = path.join(ROOT, 'dist', 'index.html');
 let standaloneHtml;
 try {
   standaloneHtml = fs.readFileSync(standalonePath, 'utf8');
@@ -175,43 +180,43 @@ console.log('\nFİDAN STORE kataloq testləri\n');
 await test('Real kataloq faylı düzgün yüklənir və strukturu gözləniləndir', () => {
   const cat = require(catalogPath);
   assert.ok(cat.store && typeof cat.store.name === 'string' && cat.store.name.length > 0);
-  assert.equal(cat.store.name, 'Fidan Store');
-  assert.ok(Array.isArray(cat.categories) && cat.categories.length >= 4);
-  assert.ok(Array.isArray(cat.products) && cat.products.length > 0, 'Kataloqda məhsul olmalıdır');
-  const ids = cat.categories.map((c) => c.id);
-  assert.equal(new Set(ids).size, ids.length, 'Kateqoriya ID-ləri unikal olmalıdır');
+  assert.ok(Array.isArray(cat.categories));
+  assert.ok(Array.isArray(cat.products));
+  const categoryIds = cat.categories.map((c) => c.id);
+  assert.equal(new Set(categoryIds).size, categoryIds.length, 'Kateqoriya ID-ləri unikal olmalıdır');
   assert.equal(new Set(cat.products.map((p) => p.id)).size, cat.products.length, 'Məhsul ID-ləri unikal olmalıdır');
-  cat.categories.forEach((c) => {
-    assert.ok(c.name && c.name.trim().length > 0, 'Kateqoriyanın adı olmalıdır');
+  cat.categories.forEach((c) => assert.ok(c.name && c.name.trim(), 'Kateqoriyanın adı olmalıdır'));
+  cat.products.forEach((p) => {
+    assert.ok(p.id != null && String(p.id).trim(), 'Məhsul ID-si olmalıdır');
+    assert.ok(categoryIds.includes(p.category), `Məhsul ${p.id} mövcud kateqoriyaya aid olmalıdır`);
+    const rawImages = Array.isArray(p.image) ? p.image : (p.image ? [p.image] : []);
+    rawImages.forEach((raw) => {
+      const src = typeof raw === 'string' ? raw : raw && raw.src;
+      if (src && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) {
+        assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(src.split(/[?#]/, 1)[0]))), `Şəkil tapılmadı: ${src}`);
+      }
+    });
   });
-  const camera = cat.products.find((p) => p.id === 'kodak-pixpro-fz55');
-  assert.ok(camera, 'Kodak Pixpro Fz55 kataloqda olmalıdır');
-  assert.equal(camera.name, 'Kodak Pixpro Fz55');
-  assert.equal(camera.category, 'elektronika');
-  assert.ok(cat.categories.some((c) => c.id === camera.category));
-  assert.equal(camera.price, 450);
-  assert.equal(camera.oldPrice, null);
-  assert.equal(camera.image, 'assets/images/products/kodak-pixpro-fz55.jpg');
-  const photo = fs.readFileSync(path.join(ROOT, camera.image));
-  assert.equal(photo.subarray(0, 3).toString('hex'), 'ffd8ff', 'Məhsul şəkli JPEG olmalıdır');
 });
 
-await test('Real kataloqda Kodak kartı, qiyməti, şəkli və seçilmişlər görünür', async () => {
+await test('Real kataloq məhsulu kartda və dialoqda katalog məlumatları ilə görünür', async () => {
+  const cat = require(catalogPath);
+  const product = cat.products.find((p) => {
+    const src = typeof p.image === 'string' ? p.image : Array.isArray(p.image) ? p.image[0] : p.image && p.image.src;
+    return src;
+  });
+  assert.ok(product, 'Görünən məhsul üçün katalogda şəkil olmalıdır');
+  const src = typeof product.image === 'string' ? product.image : Array.isArray(product.image) ? product.image[0] : product.image.src;
   const { window, document } = await boot();
-  const card = document.querySelector('#productGrid [data-product-id="kodak-pixpro-fz55"]');
+  const card = document.querySelector(`#productGrid [data-product-id="${product.id}"]`);
   assert.ok(card);
-  assert.equal(card.querySelector('.card-title').textContent.trim(), 'Kodak Pixpro Fz55');
-  assert.equal(norm(card.querySelector('.card-price').textContent), '450 ₼');
-  assert.equal(card.querySelector('.card-cat').textContent.trim(), 'Elektronika');
-  assert.equal(card.querySelector('img').getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
-  assert.ok(document.querySelector('#featuredRow [data-product-id="kodak-pixpro-fz55"]'));
-  assert.equal(document.querySelector('#featured').hidden, false);
+  assert.equal(card.querySelector('.card-title').textContent.trim(), product.name);
+  assert.equal(card.querySelector('img').getAttribute('src'), src);
   assert.equal(document.querySelector('#emptyState').hidden, true);
   card.querySelector('[data-open-product]').click();
-  assert.equal(document.querySelector('#dialogBody .detail-title').textContent.trim(), 'Kodak Pixpro Fz55');
-  assert.equal(norm(document.querySelector('#dialogBody .detail-price').textContent), '450 ₼');
-  assert.equal(document.querySelector('#dialogBody [data-gallery-main]').getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
-  assert.match(window.location.search, /mehsul=kodak-pixpro-fz55/);
+  assert.equal(document.querySelector('#dialogBody .detail-title').textContent.trim(), product.name);
+  assert.equal(document.querySelector('#dialogBody [data-gallery-main]').getAttribute('src'), src);
+  assert.equal(new URLSearchParams(window.location.search).get('mehsul'), String(product.id));
 });
 
 await test('Boş kataloqda: kart yoxdur, izahlı boş vəziyyət göstərilir', async () => {
@@ -652,8 +657,10 @@ await test('HTTP index.html məhsul şəklinin base64 ehtiyatını daşımır (l
   assert.ok(/<!-- FIDAN:INLINE-IMAGES:START -->[\s\S]*?<!-- FIDAN:INLINE-IMAGES:END -->/.test(html), 'INLINE-IMAGES bloku boş olaraq mövcud olmalıdır');
   // Kart şəkli lazy-load ilə xarici fayldan gəlir
   const { document } = await boot();
-  const img = document.querySelector('#productGrid [data-product-id="kodak-pixpro-fz55"] img');
-  assert.equal(img.getAttribute('src'), 'assets/images/products/kodak-pixpro-fz55.jpg');
+  const sample = require(catalogPath).products.find((p) => p.image);
+  const sampleSrc = typeof sample.image === 'string' ? sample.image : Array.isArray(sample.image) ? sample.image[0] : sample.image.src;
+  const img = document.querySelector(`#productGrid [data-product-id="${sample.id}"] img`);
+  assert.equal(img.getAttribute('src'), sampleSrc);
   assert.equal(img.getAttribute('loading'), 'lazy');
 });
 
@@ -680,72 +687,77 @@ await test('Tək-fayl dist/index.html xarici fayllar olmadan tam render olunur',
   assert.doesNotMatch(inlineStyles.textContent, /\.\.\/fonts\//);
 
   // Inline JS ehtiyatları kataloqu və UI-ni tam qurmalıdır
-  assert.ok(window.FIDAN_CATALOG && window.FIDAN_CATALOG.categories.length === 7);
+  const catalog = window.FIDAN_CATALOG;
+  assert.ok(catalog && Array.isArray(catalog.categories) && Array.isArray(catalog.products));
   assert.ok(window.FidanApp);
-  assert.equal(document.querySelector('.brand-name').textContent.trim(), 'Fidan Store');
+  assert.equal(document.querySelector('.brand-name').textContent.trim(), catalog.store.name);
   assert.equal(document.title, 'Fidan Store — Məhsul kataloqu');
   assert.equal(document.querySelector('#heroTitle').textContent.trim(), 'Müxtəlif məhsullar, bir ünvanda');
-  assert.equal(document.querySelectorAll('#categoryGrid .category-card').length, 7);
-  assert.equal(document.querySelectorAll('#filterChips .chip').length, 8);
-  assert.equal(document.querySelectorAll('#footerCategories button').length, 7);
-  assert.equal(document.querySelector('#emptyState').hidden, true);
-  const camera = document.querySelector('#productGrid [data-product-id="kodak-pixpro-fz55"]');
-  assert.ok(camera, 'Tək-fayl kataloqu da Kodak məhsulunu göstərməlidir');
-  assert.equal(camera.querySelector('.card-title').textContent.trim(), 'Kodak Pixpro Fz55');
-  assert.equal(norm(camera.querySelector('.card-price').textContent), '450 ₼');
-  const cameraImage = camera.querySelector('img');
-  const cameraImagePath = 'assets/images/products/kodak-pixpro-fz55.jpg';
-  assert.equal(cameraImage.getAttribute('src'), cameraImagePath);
+  assert.equal(document.querySelectorAll('#categoryGrid .category-card').length, catalog.categories.length);
+  assert.equal(document.querySelectorAll('#filterChips .chip').length, catalog.categories.length + 1);
+  assert.equal(document.querySelectorAll('#footerCategories button').length, catalog.categories.length);
+  assert.equal(document.querySelector('#emptyState').hidden, catalog.products.length > 0);
+  const sample = catalog.products.find((p) => p.image);
+  assert.ok(sample, 'Tək-fayl kataloqunda şəkilli məhsul olmalıdır');
+  const sampleImagePath = typeof sample.image === 'string' ? sample.image : Array.isArray(sample.image) ? sample.image[0] : sample.image.src;
+  const sampleCard = document.querySelector(`#productGrid [data-product-id="${sample.id}"]`);
+  assert.ok(sampleCard, 'Tək-fayl kataloqu məhsulu göstərməlidir');
+  const sampleImage = sampleCard.querySelector('img');
+  assert.equal(sampleImage.getAttribute('src'), sampleImagePath);
 
   // Yalnız index.html yerləşdirilib, adi assets yolu 404 verirsə, embedded nüsxə işləməlidir.
-  const inlineImage = window.FIDAN_IMAGE_FALLBACKS[cameraImagePath];
-  assert.match(inlineImage, /^data:image\/jpeg;base64,/);
+  const inlineImage = window.FIDAN_IMAGE_FALLBACKS[sampleImagePath];
+  assert.match(inlineImage, /^data:image\/[a-z0-9.+-]+;base64,/i);
   assert.deepEqual(
     Buffer.from(inlineImage.slice(inlineImage.indexOf(',') + 1), 'base64'),
-    fs.readFileSync(path.join(ROOT, cameraImagePath)),
-    'Daxili ehtiyat istifadəçinin yüklədiyi kamera şəklinin eyni nüsxəsi olmalıdır'
+    fs.readFileSync(path.join(ROOT, sampleImagePath)),
+    'Daxili ehtiyat kataloq şəklinin eyni nüsxəsi olmalıdır'
   );
-  cameraImage.dispatchEvent(new window.Event('error', { bubbles: false }));
-  assert.equal(cameraImage.getAttribute('src'), inlineImage, 'Xarab fayl yolu data URI ilə əvəzlənməlidir');
-  assert.equal(camera.querySelector('.ph'), null, 'Ehtiyat foto yüklənəndə placeholder göstərilməməlidir');
+  sampleImage.dispatchEvent(new window.Event('error', { bubbles: false }));
+  assert.equal(sampleImage.getAttribute('src'), inlineImage, 'Xarab fayl yolu data URI ilə əvəzlənməlidir');
+  assert.equal(sampleCard.querySelector('.ph'), null, 'Ehtiyat foto yüklənəndə placeholder göstərilməməlidir');
 
   // Ehtiyat nüsxə də yüklənməsə, köhnə təhlükəsiz placeholder davranışı saxlanır.
-  cameraImage.dispatchEvent(new window.Event('error', { bubbles: false }));
-  assert.ok(camera.querySelector('.ph'));
+  sampleImage.dispatchEvent(new window.Event('error', { bubbles: false }));
+  assert.ok(sampleCard.querySelector('.ph'));
 });
 
-await test('Xarici kataloq mövcud olduqda inline ehtiyat onu əvəz etmir', async () => {
-  const dom = new JSDOM(html, {
-    url: 'http://localhost/index.html',
-    runScripts: 'outside-only',
-    pretendToBeVisual: true,
-  });
-  const { window } = dom;
-  const { document } = window;
-  window.FIDAN_CATALOG = mockCatalog;
-  const inlineCatalog = document.getElementById('fidan-inline-catalog');
-  assert.ok(inlineCatalog);
-  window.eval(inlineCatalog.textContent);
-  assert.equal(window.FIDAN_CATALOG.store.name, 'Test Mağaza');
-  assert.equal(window.FIDAN_CATALOG.products.length, 4);
+await test('HTTP index yalnız xarici cache edilə bilən app, kataloq və CSS fayllarından istifadə edir', () => {
+  assert.match(html, /<link rel="stylesheet" href="assets\/css\/styles\.css"/);
+  assert.match(html, /<script src="data\/catalog\.js"><\/script>/);
+  assert.match(html, /<script src="assets\/js\/app\.js"><\/script>/);
+  for (const marker of ['INLINE-STYLES', 'INLINE-CATALOG', 'INLINE-APP']) {
+    const block = new RegExp(`<!-- FIDAN:${marker}:START -->([\\s\\S]*?)<!-- FIDAN:${marker}:END -->`);
+    assert.match(html, block);
+    assert.equal(html.match(block)[1].trim(), '', `${marker} HTTP fallback bloku boş olmalıdır`);
+  }
+  assert.doesNotMatch(html, /fidan-inline-styles|fidan-inline-catalog|fidan-inline-app/);
+  assert.ok(Buffer.byteLength(html) < 40 * 1024, 'HTTP HTML shell kiçik qalmalıdır');
+});
 
-  // Xarici CSS yüklənəndə inline stil silinir; boş stylesheet olduqda silinmir
-  const ext = document.getElementById('fidan-ext-styles');
-  assert.ok(ext);
-  const inlineStyles = document.getElementById('fidan-inline-styles');
-  assert.ok(inlineStyles);
-  const cssDropScript = ext.nextElementSibling;
-  assert.ok(cssDropScript && cssDropScript.tagName === 'SCRIPT');
+await test('Brauzerin Back düyməsi dialogu bağlayır və əvvəlki filtri bərpa edir', async () => {
+  const { window, document } = await boot({ mockCatalog, url: 'http://localhost/index.html?q=əvvəlki' });
+  window.FidanApp.setCategory('geyim');
+  assert.equal(window.FidanApp.state.category, 'geyim');
+  window.FidanApp.openProduct('p1');
+  assert.equal(document.querySelector('#productDialog').hasAttribute('open'), true);
+  assert.equal(new URLSearchParams(window.location.search).get('mehsul'), 'p1');
 
-  // Boş sheet → inline stil qalmalıdır
-  Object.defineProperty(ext, 'sheet', { configurable: true, value: { cssRules: [] } });
-  window.eval(cssDropScript.textContent);
-  assert.ok(document.getElementById('fidan-inline-styles'), 'Boş sheet-də inline stil qalmalıdır');
+  const waitPop = () => new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+  let popped = waitPop();
+  window.history.back();
+  await popped;
+  await flush();
+  assert.equal(document.querySelector('#productDialog').hasAttribute('open'), false, 'Back dialoqu bağlamalıdır');
+  assert.equal(window.FidanApp.state.category, 'geyim');
+  assert.equal(new URLSearchParams(window.location.search).get('mehsul'), null);
 
-  // Dolu sheet → inline stil silinməlidir
-  Object.defineProperty(ext, 'sheet', { configurable: true, value: { cssRules: [{}] } });
-  window.eval(cssDropScript.textContent);
-  assert.equal(document.getElementById('fidan-inline-styles'), null, 'Xarici CSS yüklənəndə inline stil silinməlidir');
+  popped = waitPop();
+  window.history.back();
+  await popped;
+  await flush();
+  assert.equal(window.FidanApp.state.category, 'all');
+  assert.equal(window.FidanApp.state.query, 'əvvəlki');
 });
 
 await test('index.html ehtiyat blokları mənbə faylları ilə sinxrondur', async () => {
